@@ -149,7 +149,7 @@ describe('ResumeApp — Developer Improvements section', () => {
 describe('ResumeApp — experience', () => {
   it('renders AbbVie role', () => {
     render(<ResumeApp />)
-    expect(screen.getByText('Developer Support, Generative AI Applications')).toBeInTheDocument()
+    expect(screen.getByText('Developer Support Engineer, Generative AI Applications')).toBeInTheDocument()
   })
 
   it('renders a single combined Google role', () => {

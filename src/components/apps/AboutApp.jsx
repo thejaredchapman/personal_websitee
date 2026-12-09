@@ -21,7 +21,7 @@ function AboutApp() {
             <div className="flex items-center gap-2 mb-1 max-[768px]:justify-center">
               <h1 className="text-2xl font-bold" style={{ color: 'var(--text-primary)' }}>Jared Chapman</h1>
             </div>
-            <p className="text-sm font-medium mb-2" style={{ color: 'var(--accent-500)' }}>Developer Education &amp; AI Enablement Engineer</p>
+            <p className="text-sm font-medium mb-2" style={{ color: 'var(--accent-500)' }}>Developer Support &amp; Solutions Engineer</p>
             <div className="flex items-center gap-3 text-xs flex-wrap max-[768px]:justify-center" style={{ color: 'var(--text-tertiary)' }}>
               <span className="flex items-center gap-1">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-3 h-3"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>
@@ -50,7 +50,7 @@ function AboutApp() {
             <h3 className="text-sm font-bold" style={{ color: 'var(--text-primary)' }}>What I Do</h3>
           </div>
           <p className="text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
-            I'm an engineer who teaches. I build demos, hands-on labs, and curriculum that help teams get real value from AI: LLM tools and agent workflows, turned into hands-on training, clear documentation, and working demos. I run office hours, coach sales and technical teams, and build self-service resources so people can learn without me in the room. Whether it's a first prompt or a production rollout, I bridge what the tools can technically do and what actually works for the people using them, in any environment, regulated or not.
+            I fix developers' integration problems, then make sure the next person doesn't hit them. AbbVie hired me to resolve developers' REST API errors; when Claude Code arrived without official support, I became the person teams came to for it. I trace issues end to end, file product tickets for the friction I find, and turn fixes into integration guides, troubleshooting playbooks, demos, and office hours so people can unblock themselves without me in the room. Whether it's a first prompt or a production rollout, I bridge what the tools can technically do and what actually works for the people using them, in any environment, regulated or not.
           </p>
         </div>
 
@@ -79,7 +79,7 @@ function AboutApp() {
           <p className="text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
             A decade of improv training at Chicago's Second City and iO Theater shapes how I
             explain technical ideas to business and technical audiences, and how I coach other
-            people to demo. I have a B.S. in Film &amp; Video from Georgia State and twelve Anthropic
+            people to demo. I have a B.S. in Communication and Media Studies from Georgia State and twelve Anthropic
             certifications, and I'm an extreme extrovert who goes deep on everything that catches
             my curiosity. I'm from Atlanta, Chicago holds my heart, and I'm now soaking up
             everything California has to offer with my fianc&eacute;e Avery Wine and our son,

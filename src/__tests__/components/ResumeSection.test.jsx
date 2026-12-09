@@ -133,7 +133,7 @@ describe('ResumeSection — Developer Improvements section', () => {
 describe('ResumeSection — experience', () => {
   it('renders AbbVie role title', () => {
     render(<ResumeSection />)
-    expect(screen.getByText('Developer Support, Generative AI Applications')).toBeInTheDocument()
+    expect(screen.getByText('Developer Support Engineer, Generative AI Applications')).toBeInTheDocument()
   })
 
   it('renders a single combined Google role', () => {
@@ -144,7 +144,7 @@ describe('ResumeSection — experience', () => {
 
   it('renders Guaranteed Rate role', () => {
     render(<ResumeSection />)
-    expect(screen.getByText('Team Lead, Appraisal Operations')).toBeInTheDocument()
+    expect(screen.getByText('Appraisal Desk Team Lead')).toBeInTheDocument()
   })
 })
 

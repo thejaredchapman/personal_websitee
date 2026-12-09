@@ -39,9 +39,9 @@
 - **Institution:** Google / Coursera (2022)
 - **Focus:** R, Tableau, Data Analytics
 
-### B.S., Film & Video
+### B.S., Communication and Media Studies
 - **Institution:** Georgia State University (2014)
-- **Focus:** Film & Video
+- **Focus:** Communication and Media Studies
 
 ---
 
