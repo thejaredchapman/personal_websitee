@@ -9,18 +9,18 @@ function ResumeSection() {
 
   const experience = [
     {
-      title: 'Developer Support, Generative AI Applications',
+      title: 'Developer Support Engineer, Generative AI Applications',
       company: 'AbbVie | Los Angeles, California',
       period: 'August 2024 - Present',
       bullets: [
         "As the organization's first Claude Code practitioner, built the enablement system around it: a Python Stop hook cost tracker deployed via an idempotent installer, an interactive React setup guide, a 75-slide training deck covering all 5 Claude Code extension points (CLAUDE.md, subagents, skills, MCP, hooks) with hands-on exercises, and a 1-hour compliance-forward training session with facilitator guide and handout.",
         "Ran recurring Claude Code office hours and scheduled 1:1 install support, and filed Jira tickets to the owning teams for friction that surfaced there, closing the loop between the field and the people who could fix it.",
         "Delivered live Claude Code demonstrations across 5 global regions (Americas, Latin America, Germany, England, Japan) in 1:1 pairing and group sessions. One demo led to a CRISPR research application that eliminated a $75,000/year external consultant: built the first draft, handed it off, and helped tune it as newer models shipped. Another, an Angular-to-React migration, was verified by the developer as cutting 4 months of development time.",
-        "Coached sales teams on what AbbVie's AI offering made available and gave demos to sellers, scientists, and manufacturing audiences.",
+        "Gave demos inside AbbVie to sellers, scientists, and manufacturing teams.",
         "Shipped a 16-page gamified Claude Code learning platform: 3,500 registered users at a 28-minute average session versus the 4-5 minute norm for documentation, 76% quiz completion, and a GxP compliance page that reduced related support requests 30%. Shipped AI Workflow Magic (Next.js, 60+ templates): 2,000+ users in three months, 87% quiz completion, cutting prompt-writing time from 15+ minutes to under 2.",
-        "Built with tool use and MCP: the 4D Orchestrator MCP Server (TypeScript), two FastMCP servers around an Enterprise RAG pipeline (40+ developer questions answered per week, zero compliance policy violations), and support for teams adopting Figma's MCP server with Claude Code.",
+        "Developed two FastMCP servers around an Enterprise RAG pipeline (40+ developer questions answered per week, zero compliance policy violations); built the 4D Orchestrator MCP Server (TypeScript); supported teams adopting Figma's MCP server with Claude Code.",
         "Built ILIAD Lite LiteLLM Model Explorer (solo, full-stack) after the org's migration to LiteLLM across Amazon Bedrock, Microsoft Azure, and Google Vertex AI: 800+ internal users, comparison time cut from 15-20 minutes to 45 seconds, LLM-as-judge grades validated at 92% accuracy against human expert scoring.",
-        "Facilitated monthly technical sessions for ~300 engineers across 7 internal developer communities; assisted Anthropic's team during an on-site Claude Code presentation at AbbVie, pairing it with follow-up support and documentation.",
+        "Facilitated monthly technical sessions for ~300 engineers across 7 internal developer communities. Point of contact and organizer for Anthropic's on-site Claude Code session at AbbVie (March 2026): 200 developers were invited; pushed to open it beyond the invite list and 835 attended, pairing the session with follow-up support and documentation.",
         "Authored org-wide API integration guides, LLM troubleshooting playbooks, the \"Should I?\" decision framework, and Responsible AI and PII guidance with legal, security, and privacy teams.",
       ],
     },
@@ -37,11 +37,14 @@ function ResumeSection() {
       ],
     },
     {
-      title: 'Team Lead, Appraisal Operations',
+      title: 'Appraisal Desk Team Lead',
       company: 'Guaranteed Rate | Chicago, Illinois',
       period: 'May 2018 - September 2021',
       bullets: [
-        'Managed appraisal workflows, escalations, and cross-functional service delivery across three simultaneous client accounts; built operational dashboards from multi-system data to streamline reporting.',
+        'Served as the primary point of contact between appraisers, appraisal management companies, and internal origination, processing, and underwriting staff to keep assignments moving and resolve escalated service requests.',
+        'Ensured compliance with XML, UCDP, and EAD standards across all appraisal deliverables.',
+        'Monitored order status and return delivery of appraisal products from vendors, catching and resolving delays before they affected closing timelines.',
+        'Built a daily department dashboard in Excel by compiling and cleaning data from multiple sources, giving leadership real-time visibility into pipeline status.',
       ],
     },
   ]
@@ -54,7 +57,7 @@ function ResumeSection() {
       focus: 'Apprenticeship-based full-stack engineering program; deployed production code to Google\'s codebase during the program.',
     },
     {
-      degree: 'B.S., Film & Video',
+      degree: 'B.S., Communication and Media Studies',
       school: 'Georgia State University',
       year: '2014',
       focus: '',

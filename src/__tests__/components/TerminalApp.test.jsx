@@ -78,7 +78,7 @@ describe('TerminalApp — command submission', () => {
     const lines = getOutput(container)
     const joined = lines.join('\n')
     expect(joined).toContain('JARED CHAPMAN')
-    expect(joined).toContain('GenAI')
+    expect(joined).toContain('Developer Support & Solutions Engineer')
   })
 
   it('skills command shows tech stack', async () => {

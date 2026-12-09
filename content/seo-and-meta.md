@@ -1,13 +1,13 @@
 # SEO & Meta
 
 ## Page Title
-Jared Chapman | Software Engineer & Comedian
+Jared Chapman | Developer Support & Solutions Engineer
 
 ## Meta Description
-Jared Chapman -- Software Engineer building intelligent systems with LLMs and GenAI at scale. Former Google engineer, comedian, and creative technologist.
+Jared Chapman, developer support and solutions engineer. Troubleshoots REST API and LLM integrations, turns fixes into guides and runbooks, and builds tools with Python, Claude Code and MCP. Former Google software engineer apprentice.
 
 ## Open Graph / Twitter
-- Description: "Building intelligent systems with LLMs and GenAI at scale. From Google BigQuery to enterprise AI solutions."
+- Description: "Developer support and solutions engineer: REST API and LLM integration troubleshooting, runbooks and guides, Claude Code and MCP. Former Google software engineer apprentice."
 - Image: /selfie.jpg
 - URL: https://thejaredchapman.com
 
