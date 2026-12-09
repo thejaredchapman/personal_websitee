@@ -183,6 +183,8 @@ function processCommand(input) {
       { text: '      thejaredchapman.com/?read=stay-the-engineer', type: 'link' },
       { text: '  [6] From Vibe Coding to Agentic Engineering', type: 'accent' },
       { text: '      thejaredchapman.com/?read=vibe-coding-to-agentic-engineering', type: 'link' },
+      { text: '  [7] Review: SAML Reference Service Providers', type: 'accent' },
+      { text: '      thejaredchapman.com/?read=saml-reference-sp-review', type: 'link' },
     ],
     certs: () => [
       { text: '  Anthropic certifications (12):', type: 'info' },

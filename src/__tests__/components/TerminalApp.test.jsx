@@ -96,6 +96,8 @@ describe('TerminalApp — command submission', () => {
     const joined = getOutput(container).join('\n')
     expect(joined).toContain("Does AI Know I'm Not White?")
     expect(joined).toContain('?read=meet-users-where-they-are')
+    expect(joined).toContain('Review: SAML Reference Service Providers')
+    expect(joined).toContain('?read=saml-reference-sp-review')
   })
 
   it('certs command lists all 12 Anthropic certifications', async () => {

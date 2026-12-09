@@ -59,6 +59,13 @@ export const publications = [
     tags: ['AI Agents', 'Cost & ROI', 'Compliance'],
     content: vibeCodingContent,
   },
+  {
+    id: 'saml-reference-sp-review',
+    title: 'Review: SAML Reference Service Providers',
+    description: 'A verification pass over two reference SAML 2.0 Service Providers (Python and Node): what the tests prove, what extra probes found, and fifteen changes before developers can self-serve.',
+    tags: ['SAML', 'SSO', 'Security Review'],
+    htmlSrc: '/saml-reference-sp-review.html',
+  },
 ]
 
 export const handouts = [
