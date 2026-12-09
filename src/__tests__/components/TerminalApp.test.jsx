@@ -100,12 +100,14 @@ describe('TerminalApp — command submission', () => {
     expect(joined).toContain('?read=saml-reference-sp-review')
   })
 
-  it('certs command lists all 12 Anthropic certifications', async () => {
+  it('certs command lists the 12 Anthropic certifications and the SAML course', async () => {
     const { container } = render(<TerminalApp />)
     await submitCommand(container, 'certs')
     const joined = getOutput(container).join('\n')
     expect(joined).toContain('Claude with Amazon Bedrock')
-    expect(joined.match(/^\s*- /gm).length).toBe(12)
+    expect(joined).toContain('Anthropic certifications (12)')
+    expect(joined).toContain('Master SAML 2.0 with Okta (Udemy, 2026)')
+    expect(joined.match(/^\s*- /gm).length).toBe(13)
   })
 
   it('projects command includes EvalForge Lite and Tag, You\'re It', async () => {

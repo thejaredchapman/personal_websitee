@@ -4,7 +4,7 @@ function ResumeSection() {
   const [sectionRef, isVisible] = useScrollAnimation({ threshold: 0.05 })
   const [expRef, visibleExp] = useStaggerAnimation(4, { baseDelay: 200 })
   const [eduRef, visibleEdu] = useStaggerAnimation(2, { baseDelay: 150 })
-  const [certRef, visibleCerts] = useStaggerAnimation(8, { baseDelay: 150 })
+  const [certRef, visibleCerts] = useStaggerAnimation(13, { baseDelay: 150 })
   const [skillsRef, visibleSkills] = useStaggerAnimation(38, { baseDelay: 40 })
 
   const experience = [
@@ -65,6 +65,7 @@ function ResumeSection() {
   ]
 
   const certifications = [
+    { name: 'Master SAML 2.0 with Okta', org: 'Udemy', year: '2026' },
     { name: 'Claude Code in Action', org: 'Anthropic', year: '2026' },
     { name: 'Claude Code 101', org: 'Anthropic', year: '2026' },
     { name: 'Claude 101', org: 'Anthropic', year: '2026' },
