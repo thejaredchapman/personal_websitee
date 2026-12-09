@@ -130,6 +130,7 @@ const education = [
 ]
 
 const certifications = [
+  { org: 'Udemy', name: 'Master SAML 2.0 with Okta', year: '2026' },
   { org: 'Anthropic', name: 'Claude Code in Action', year: '2026' },
   { org: 'Anthropic', name: 'Claude Code 101', year: '2026' },
   { org: 'Anthropic', name: 'Claude 101', year: '2026' },

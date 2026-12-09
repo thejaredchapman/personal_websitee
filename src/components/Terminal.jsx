@@ -83,7 +83,7 @@ function processCommand(input) {
         { text: '  projects      List featured projects', type: 'help-cmd' },
         { text: '  experience    View work experience', type: 'help-cmd' },
         { text: '  writing       Articles and guides', type: 'help-cmd' },
-        { text: '  certs         Anthropic certifications', type: 'help-cmd' },
+        { text: '  certs         Certifications', type: 'help-cmd' },
         { text: '  social        Social media links', type: 'help-cmd' },
         { text: '  github        Open GitHub (also linkedin, instagram, spotify)', type: 'help-cmd' },
         { text: '  meeting       Schedule a meeting with Jared', type: 'help-cmd' },
@@ -251,6 +251,10 @@ function processCommand(input) {
         { text: '  - Claude with Amazon Bedrock', type: 'accent' },
         { text: '  - AI capabilities and limitations', type: 'accent' },
         { text: '  - Introduction to Claude Tag', type: 'accent' },
+        { text: '' },
+        { text: '  Other certifications:', type: 'info' },
+        { text: '' },
+        { text: '  - Master SAML 2.0 with Okta (Udemy, 2026)', type: 'accent' },
       ]
 
     case 'social':

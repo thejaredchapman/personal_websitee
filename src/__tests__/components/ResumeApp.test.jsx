@@ -171,7 +171,13 @@ describe('ResumeApp — certifications', () => {
     expect(screen.getByText('Model Context Protocol: Advanced Topics')).toBeInTheDocument()
   })
 
-  it('renders 12 certifications total', () => {
+  it('renders the Master SAML 2.0 with Okta certification from Udemy', () => {
+    render(<ResumeApp />)
+    expect(screen.getByText('Master SAML 2.0 with Okta')).toBeInTheDocument()
+    expect(screen.getByText('Udemy')).toBeInTheDocument()
+  })
+
+  it('renders 12 Anthropic certifications', () => {
     render(<ResumeApp />)
     const anthropicLabels = screen.getAllByText('Anthropic')
     expect(anthropicLabels.length).toBe(12)
