@@ -1,0 +1,3853 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SAML 2.0 SSO Runbook: A Superhero Field Guide</title>
+<meta name="description" content="A plain-language field guide to SAML 2.0 single sign-on with Okta: connecting a new company, rotating certificates, troubleshooting broken logins, and hardening the service provider.">
+<link rel="canonical" href="https://www.thejaredchapman.com/saml-sso-runbook.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="SAML 2.0 SSO Runbook: A Superhero Field Guide">
+<meta property="og:description" content="A plain-language field guide to SAML 2.0 single sign-on with Okta: connecting a new company, rotating certificates, troubleshooting broken logins, and hardening the service provider.">
+<meta property="og:url" content="https://www.thejaredchapman.com/saml-sso-runbook.html">
+<meta property="og:site_name" content="Jared Chapman">
+<meta property="article:author" content="Jared Chapman">
+<meta property="article:published_time" content="2026-12-09">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="SAML 2.0 SSO Runbook: A Superhero Field Guide">
+<meta name="twitter:description" content="A plain-language field guide to SAML 2.0 single sign-on with Okta: connecting a new company, rotating certificates, troubleshooting broken logins, and hardening the service provider.">
+<link rel="stylesheet" href="/article-layout.css">
+<script src="/article-theme.js"></script>
+</head>
+<body>
+<main class="wide">
+
+<header class="article-header">
+  <div class="header-row">
+    <p class="kicker">Runbook · SAML 2.0 with Okta</p>
+    <button type="button" class="theme-toggle">Dark mode</button>
+  </div>
+  <h1>SAML 2.0 SSO Runbook: A Superhero Field Guide</h1>
+  <p class="dek">Service Provider and Identity Provider, with Okta. How to connect a new company, rotate certificates before they expire, work out why a login broke, and keep attackers out.</p>
+  <p class="meta">Dec 9, 2026 · Jared Chapman</p>
+</header>
+
+<nav class="toc" aria-label="Contents"><a href="#briefing">The mission briefing</a><a href="#welcome">Welcome, hero: what this runbook covers</a><a href="#five-minutes">SAML in five minutes</a><a href="#roles">Roles, ownership and prerequisites</a><a href="#runbook-a">Runbook A: New integration setup</a><a href="#reference">Reference implementation</a><a href="#runbook-b">Runbook B: Certificate rotation</a><a href="#runbook-c">Runbook C: Troubleshooting and incident response</a><a href="#runbook-d">Runbook D: Security hardening</a><a href="#monitoring">Monitoring, logging and alerting</a><a href="#decommissioning">Decommissioning</a><a href="#quick-reference">Appendix: quick reference</a><a href="#companion">Appendix: companion package</a><a href="#sources">Sources</a></nav>
+
+<h2 id="briefing">The mission briefing</h2>
+<p>Every morning, Peter Parker walks up to Avengers Tower and wants in.
+The Tower's front desk doesn't know Peter's password, and it doesn't
+want to. Instead, it hands him a ticket stub and sends him across town
+to S.H.I.E.L.D. headquarters. S.H.I.E.L.D. checks who he is with his
+password and a code from his phone. Then it writes a letter saying "This
+is Peter, and he's on the Avengers team," seals it with Nick Fury's wax
+seal, and sends him back.</p>
+<p>The front desk checks four things. Is that really Fury's seal? Is the
+letter addressed to this Tower? Is it still fresh? Does it answer
+Peter's own ticket stub? If all four pass, the doors open.</p>
+<p>That's SAML single sign-on. Your app is the Tower, called the Service
+Provider. Your company's sign-in service, such as Okta, is S.H.I.E.L.D.,
+called the Identity Provider. The sealed letter is a SAML assertion.
+Peter's browser carries every message, which is why a browser extension
+like SAML-tracer can show you the whole trip.</p>
+<p>This runbook is your field guide to keeping that trip working. It
+opens with the cast and a five-minute crash course, then follows a
+connection through its whole life:</p>
+<ul>
+<li>connecting a new company (<a href="#runbook-a">Runbook A</a>)</li>
+<li>swapping Fury's seal before it expires (<a href="#runbook-b">Runbook
+B</a>)</li>
+<li>working out why Peter is stuck outside (<a href="#runbook-c">Runbook
+C</a>)</li>
+<li>keeping out villains like Loki, who replays old letters, and
+Mystique, who slips a forged copy in next to a sealed one (<a
+href="#runbook-d">Runbook D</a>)</li>
+</ul>
+<p>It closes with monitoring, retiring a connection, and a
+quick-reference card.</p>
+<p>Every step is tagged for the team that does it (SP, IdP or both), so
+nobody waits on the wrong person. Hero checks let you test yourself as
+you go, and the code stays tucked away until you need it. Two reference
+apps, one in Python and one in TypeScript, show the front desk built the
+right way. Both passed every test in their suites, attack scenarios
+included.</p>
+<p>One rule before you suit up: talk to your support team and your
+privacy team first. SAML moves names, emails and group memberships
+between systems, and they decide what's allowed to travel.</p>
+<p>Ready? Let's get Peter inside.</p>
+<h2 id="welcome">Welcome, hero: what this runbook covers</h2>
+<p>You're about to connect an app to a company's sign-in system with
+SAML, then keep it running for years. Think of this runbook as your
+mission briefing: who's who, which team does each step, how to fix a
+broken login, and how to keep the villains out.</p>
+<p>Every idea gets a superhero example first and the exact technical
+detail right after. Code and long commands sit in collapsible sections,
+so you can skip them if you're not the one typing them.</p>
+<div class="callout compliance">
+<p><strong>Compliance check: talk to your support and privacy teams
+before you change anything.</strong> SAML carries personal data, such as
+names, email addresses and group memberships, between systems. Ask your
+privacy and compliance team to approve which attributes the IdP sends,
+what you log and how long you keep it, and any browser extension that
+can read sign-in traffic. Ask your support team (IT help desk, identity
+team, or your vendor's support, such as Okta Support) to own access
+requests, change windows and outages. Teams working under rules such as
+HIPAA, GxP or GDPR may need formal sign-off. This runbook is guidance,
+not legal or compliance advice.</p>
+</div>
+<h3 id="cast">Meet the cast</h3>
+<p>One story runs through the whole runbook. Peter Parker wants into
+Avengers Tower (the app). The Tower doesn't check passwords itself; it
+trusts S.H.I.E.L.D. (the sign-in service) to vouch for him with a sealed
+letter.</p>
+<div class="table-wrap"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>In the story</th>
+<th>In SAML</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Avengers Tower's front desk</td>
+<td>Service Provider (SP): your app</td>
+<td>Lets people in, but only with a valid sealed letter</td>
+</tr>
+<tr>
+<td>S.H.I.E.L.D. headquarters</td>
+<td>Identity Provider (IdP): Okta, Microsoft Entra ID, and others</td>
+<td>Checks who you are (password, MFA) and writes the letter</td>
+</tr>
+<tr>
+<td>Peter Parker and his browser</td>
+<td>The user's browser</td>
+<td>Carries every message between the Tower and S.H.I.E.L.D.</td>
+</tr>
+<tr>
+<td>The sealed clearance letter</td>
+<td>SAML assertion</td>
+<td>Says who Peter is and what teams he's on</td>
+</tr>
+<tr>
+<td>Nick Fury's wax seal</td>
+<td>XML signature, made with the IdP's private key</td>
+<td>Proves S.H.I.E.L.D. wrote the letter and nobody changed it</td>
+</tr>
+<tr>
+<td>The picture of Fury's seal on the front desk's wall</td>
+<td>IdP signing certificate</td>
+<td>How the Tower recognizes a real seal</td>
+</tr>
+<tr>
+<td>"To: Avengers Tower" on the envelope</td>
+<td>Audience</td>
+<td>A letter for the Tower can't open the Batcave</td>
+</tr>
+<tr>
+<td>"Void after 10:05" stamped on the letter</td>
+<td>NotOnOrAfter</td>
+<td>Old letters stop working</td>
+</tr>
+<tr>
+<td>The ticket stub the front desk handed Peter</td>
+<td>AuthnRequest ID, echoed back as InResponseTo</td>
+<td>Proves this letter answers Peter's own visit</td>
+</tr>
+<tr>
+<td>Peter's hero registry number</td>
+<td>Persistent NameID</td>
+<td>Never changes, even when his email does</td>
+</tr>
+<tr>
+<td>Stark Industries, Wayne Enterprises</td>
+<td>Tenants: customers, each with its own connection</td>
+<td>One company's letters never work for another (the examples use the
+tenant ID <code>acme</code>)</td>
+</tr>
+<tr>
+<td>Loki, Mystique, Doctor Doom and friends</td>
+<td>Attackers</td>
+<td>See the villain gallery in <a href="#villains">Runbook D</a></td>
+</tr>
+</tbody>
+</table></div>
+<details class="hero-check">
+<summary>
+Hero check: who checks Peter's password, the Tower or S.H.I.E.L.D.?
+</summary>
+<p>S.H.I.E.L.D., the IdP. The Tower (the SP) never sees Peter's
+password. It only checks the sealed letter: the seal, the address, the
+expiry time, and that the letter answers Peter's own visit.</p>
+</details>
+<h3 id="how-to-use">How to use this runbook</h3>
+<div class="table-wrap"><table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>You need to</th>
+<th>Go to</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Learn the terms before your first integration call</td>
+<td><a href="#five-minutes">SAML in five minutes</a></td>
+</tr>
+<tr>
+<td>Agree who owns what and gather the details</td>
+<td><a href="#roles">Roles, ownership and prerequisites</a></td>
+</tr>
+<tr>
+<td>Connect a new company or app</td>
+<td><a href="#runbook-a">Runbook A</a>, then <a
+href="#reference">Reference implementation</a></td>
+</tr>
+<tr>
+<td>Replace a certificate before it expires</td>
+<td><a href="#runbook-b">Runbook B</a></td>
+</tr>
+<tr>
+<td>Fix a broken login or run an SSO incident</td>
+<td><a href="#runbook-c">Runbook C</a></td>
+</tr>
+<tr>
+<td>Review, harden or pentest your app</td>
+<td><a href="#runbook-d">Runbook D</a></td>
+</tr>
+<tr>
+<td>Set up dashboards and alerts</td>
+<td><a href="#monitoring">Monitoring, logging and alerting</a></td>
+</tr>
+<tr>
+<td>Retire a connection</td>
+<td><a href="#decommissioning">Decommissioning</a> and <a
+href="#quick-reference">appendices</a></td>
+</tr>
+</tbody>
+</table></div>
+<div class="callout tip">
+<p><strong>Hero tip:</strong> new to SAML? Read Meet the cast and SAML
+in five minutes first, then open each Hero check to test yourself. Skip
+the "Show me" sections until you're the one typing the commands.</p>
+</div>
+<h3 id="scope">What's in scope</h3>
+<ul>
+<li><strong>Yes:</strong> the browser sign-in flow (SP-initiated and
+IdP-initiated) over the HTTP-Redirect and HTTP-POST bindings.</li>
+<li><strong>Yes:</strong> new integrations, certificate rotation,
+troubleshooting, security hardening, monitoring and
+decommissioning.</li>
+<li><strong>Yes:</strong> just-in-time (JIT) account creation, and where
+SCIM takes over from it.</li>
+<li><strong>Yes:</strong> apps with one IdP and apps with one IdP
+connection per customer (multi-tenant).</li>
+<li><strong>No:</strong> OpenID Connect and OAuth 2.0, artifact binding,
+Enhanced Client or Proxy (ECP), WS-Federation, and big federations such
+as InCommon or eduGAIN.</li>
+</ul>
+<h3 id="reading">How to read the steps</h3>
+<ul>
+<li>Every step is labelled <span class="tag tag-info">SP</span>, <span
+class="tag tag-warn">IdP</span> or <span class="tag tag-ok">Both</span>,
+so each team can find its own work.</li>
+<li>Each runbook follows the same order: trigger, prerequisites, steps,
+verification, rollback.</li>
+<li><strong>Hero tip</strong> lines are shortcuts that save time.
+<strong>Villain alert</strong> lines are security traps.
+<strong>Compliance check</strong> lines need your support or privacy
+team.</li>
+<li>Placeholders: <code>{sp_host}</code> is your app's hostname (for
+example <code>app.example.com</code>), <code>{tenant}</code> is a
+customer ID, <code>{okta_domain}</code> is the Okta org (for example
+<code>example.okta.com</code>), and <code>{app_id}</code> is the Okta
+app ID.</li>
+<li>MUST, SHOULD and MAY in checklists carry their RFC 2119 meanings.
+Times are UTC. Commands assume macOS or Linux with <code>openssl</code>,
+<code>xmlsec1</code> and <code>curl</code>.</li>
+</ul>
+<h3 id="document-control">Document control</h3>
+<div class="table-wrap"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Version</th>
+<th>Date</th>
+<th>Change</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2.0</td>
+<td>2026-12-09</td>
+<td>Superhero field guide edition: plain-language examples, quizzes,
+Chrome extensions, compliance checks</td>
+</tr>
+<tr>
+<td>1.0</td>
+<td>2026-12-09</td>
+<td>First version</td>
+</tr>
+</tbody>
+</table></div>
+<p>Review this runbook every quarter and after any Sev1 or Sev2 SSO
+incident. Open question: who owns this document on each side (SP
+engineering lead, IdP administrator)?</p>
+<h2 id="five-minutes">SAML in five minutes</h2>
+<p>SAML lets an app accept a signed letter from a trusted sign-in
+service instead of checking passwords itself. When a SAML login breaks,
+it's almost always one of three things: the two sides disagree on a
+setting, the letter fails a check, or the browser drops it on the
+way.</p>
+<h3 id="players">The three players</h3>
+<ul>
+<li><strong>Identity Provider (IdP), our S.H.I.E.L.D.:</strong> checks
+who you are and writes signed letters (assertions). Okta, Microsoft
+Entra ID, Google Workspace and PingFederate are common IdPs.</li>
+<li><strong>Service Provider (SP), our Avengers Tower:</strong> your
+app. It asks for a letter and reads it at its Assertion Consumer Service
+(ACS) URL, the Tower's mail slot.</li>
+<li><strong>The browser, our Peter Parker:</strong> carries every
+message. The Tower and S.H.I.E.L.D. never phone each other during a
+login; Peter walks the letters back and forth.</li>
+</ul>
+<h3 id="login-flow">Follow Peter through a login</h3>
+<p>Peter asks for a page (1). The Tower gives him a ticket stub and
+sends him to S.H.I.E.L.D. (2, 3). S.H.I.E.L.D. checks his password and
+MFA (4), seals a letter (5), and Peter's browser delivers it to the
+Tower's mail slot (6). The front desk checks the seal, the address, the
+time and the ticket stub (7), then lets him in (8).</p>
+<figure class="flow-figure" aria-label="The eight steps of an SP-initiated SAML login">
+<ol class="flow">
+<li><span class="actor">Browser &rarr; SP</span>Peter asks the app for a page.</li>
+<li class="saml"><span class="actor">SP</span>The app creates an AuthnRequest, the ticket stub. <em>SAML message</em></li>
+<li><span class="actor">Browser &rarr; IdP</span>The browser is redirected to Okta carrying the request.</li>
+<li><span class="actor">IdP</span>Okta checks his password and MFA.</li>
+<li class="saml"><span class="actor">IdP</span>Okta signs the assertion, the sealed letter. <em>SAML message</em></li>
+<li><span class="actor">Browser &rarr; SP</span>The browser POSTs the SAMLResponse to the ACS URL.</li>
+<li><span class="actor">SP</span>The app checks the seal, the audience, the time and InResponseTo.</li>
+<li><span class="actor">SP</span>The app creates a fresh session and lets Peter in.</li>
+</ol>
+<figcaption>Steps 2 and 5 are the only SAML messages. Every hop passes through Peter's browser.</figcaption>
+</figure>
+<div class="callout tip">
+<p><strong>Hero tip:</strong> only steps 2 and 5 are SAML messages; the
+rest is ordinary web traffic. Because Peter's browser carries
+everything, a browser extension such as SAML-tracer can read the whole
+exchange (see <a href="#toolbelt">Tooling</a>). It's also why browser
+cookie rules can break logins.</p>
+</div>
+<h3 id="idp-initiated">When Peter starts at S.H.I.E.L.D. instead
+(IdP-initiated login)</h3>
+<p>Sometimes Peter clicks the Tower's tile on his S.H.I.E.L.D.
+dashboard, such as the Okta End-User Dashboard. S.H.I.E.L.D. sends a
+letter Peter never asked for, so there's no ticket stub to match (no
+InResponseTo).</p>
+<div class="callout villain">
+<p><strong>Villain alert:</strong> that makes it easier for Loki to slip
+in a letter that isn't Peter's, or to post an old one again. Support
+IdP-initiated login only when people really need it, and add the extra
+checks in <a href="#runbook-d">Runbook D</a>.</p>
+</div>
+<details class="hero-check">
+<summary>
+Hero check: Peter's letter arrives with no ticket stub, and the Tower
+only allows SP-initiated logins. What happens?
+</summary>
+<p>The front desk turns it away. With no matching ticket stub
+(InResponseTo), the Tower can't prove the letter answers Peter's own
+visit. Fix it for users by adding a Bookmark App tile that starts the
+login at the Tower (<a href="#a3">Runbook A</a>, step A3).</p>
+</details>
+<h3 id="bindings">How the letters travel (bindings)</h3>
+<div class="table-wrap"><table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>Binding</th>
+<th>Hero version</th>
+<th>How it really travels</th>
+<th>Watch out for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>HTTP-Redirect</td>
+<td>Peter gets a note folded into a link</td>
+<td>Compressed and encoded into the <code>SAMLRequest</code> URL
+parameter of a redirect</td>
+<td>The signature rides in separate <code>SigAlg</code> and
+<code>Signature</code> URL parameters. Very long URLs can get cut off by
+proxies.</td>
+</tr>
+<tr>
+<td>HTTP-POST</td>
+<td>Peter carries a sealed envelope in a form that submits itself</td>
+<td>Base64-encoded XML in a hidden form field, sent to the ACS URL</td>
+<td>It's a cross-site POST, so <code>SameSite=Lax</code> cookies don't
+come along (<a href="#c4">Runbook C, C4</a>).</td>
+</tr>
+<tr>
+<td>HTTP-Artifact</td>
+<td>Peter gets a claim ticket; the Tower collects the letter by back
+channel</td>
+<td>A short reference in the browser; the full message comes over
+SOAP</td>
+<td>Rare in SaaS, and out of scope here.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="metadata">Metadata: the business card</h3>
+<p>Each side publishes a small XML business card called metadata: its
+name (entity ID), its addresses (endpoints), and its seal pictures
+(certificates). Swapping metadata by URL lets either side pick up a new
+certificate without anyone retyping it.</p>
+<div class="callout villain">
+<p><strong>Villain alert:</strong> treat a metadata URL like a key to
+the building. Fetch it over HTTPS from a URL an admin entered, never
+from something an end user typed.</p>
+</div>
+<h3 id="settings">The settings both sides must match</h3>
+<p>Most broken logins come from one row in this table being different on
+each side.</p>
+<div class="table-wrap"><table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Who decides</th>
+<th>What Okta calls it</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SP entity ID</td>
+<td>SP</td>
+<td>Audience URI (SP Entity ID)</td>
+<td><code>https://app.example.com/saml/acme</code></td>
+</tr>
+<tr>
+<td>ACS URL</td>
+<td>SP</td>
+<td>Single sign-on URL</td>
+<td><code>https://app.example.com/saml/acme/acs</code></td>
+</tr>
+<tr>
+<td>IdP entity ID (issuer)</td>
+<td>IdP</td>
+<td>Identity Provider Issuer</td>
+<td><code>http://www.okta.com/exk1a2b3c4</code></td>
+</tr>
+<tr>
+<td>IdP SSO URL</td>
+<td>IdP</td>
+<td>Identity Provider Single Sign-On URL</td>
+<td><code>https://example.okta.com/app/.../sso/saml</code></td>
+</tr>
+<tr>
+<td>IdP signing certificate</td>
+<td>IdP</td>
+<td>X.509 Certificate</td>
+<td>PEM file or metadata URL</td>
+</tr>
+<tr>
+<td>NameID format and value</td>
+<td>Both agree</td>
+<td>Name ID format, Application username</td>
+<td>Persistent, immutable user ID</td>
+</tr>
+<tr>
+<td>Attributes</td>
+<td>Both agree</td>
+<td>Attribute Statements, Group Attribute Statements</td>
+<td><code>email</code>, <code>firstName</code>, <code>lastName</code>,
+<code>groups</code></td>
+</tr>
+<tr>
+<td>Signature and digest algorithms</td>
+<td>Both agree</td>
+<td>Signature Algorithm, Digest Algorithm</td>
+<td>RSA-SHA256, SHA256</td>
+</tr>
+<tr>
+<td>SP request-signing certificate (optional)</td>
+<td>SP</td>
+<td>Signature Certificate, with Signed Requests</td>
+<td>PEM file</td>
+</tr>
+<tr>
+<td>SP encryption certificate (optional)</td>
+<td>SP</td>
+<td>Encryption Certificate, with Assertion Encryption</td>
+<td>PEM file</td>
+</tr>
+<tr>
+<td>Single Logout URL (optional)</td>
+<td>SP</td>
+<td>Single Logout URL, SP Issuer</td>
+<td><code>https://app.example.com/saml/acme/slo</code></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="inside-letter">Inside the sealed letter</h3>
+<p>A real letter is XML. You don't have to read it often, but when a
+login breaks, these are the lines the front desk checks.</p>
+<details class="show-me">
+<summary>
+Show me a real SAML Response, with the checked fields marked
+</summary>
+<pre class="xml"><code>&lt;!-- Namespace declarations omitted. Destination must equal our ACS URL;
+     InResponseTo must equal the ID of the AuthnRequest we sent. --&gt;
+&lt;samlp:Response ID=&quot;_r9f2&quot; Version=&quot;2.0&quot; IssueInstant=&quot;2026-12-09T18:00:00Z&quot;
+    Destination=&quot;https://app.example.com/saml/acme/acs&quot;
+    InResponseTo=&quot;_req7c1d&quot;&gt;
+  &lt;!-- Issuer must equal the configured IdP entity ID --&gt;
+  &lt;saml:Issuer&gt;http://www.okta.com/exk1a2b3c4&lt;/saml:Issuer&gt;
+  &lt;samlp:Status&gt;
+    &lt;samlp:StatusCode Value=&quot;urn:oasis:names:tc:SAML:2.0:status:Success&quot;/&gt;
+  &lt;/samlp:Status&gt;
+  &lt;saml:Assertion ID=&quot;_a41e&quot; Version=&quot;2.0&quot; IssueInstant=&quot;2026-12-09T18:00:00Z&quot;&gt;
+    &lt;saml:Issuer&gt;http://www.okta.com/exk1a2b3c4&lt;/saml:Issuer&gt;
+    &lt;ds:Signature&gt;&lt;!-- SignedInfo/Reference URI=&quot;#_a41e&quot;: this signature covers this Assertion --&gt;&lt;/ds:Signature&gt;
+    &lt;saml:Subject&gt;
+      &lt;saml:NameID Format=&quot;urn:oasis:names:tc:SAML:2.0:nameid-format:persistent&quot;&gt;00u8k2m1x9QzR4&lt;/saml:NameID&gt;
+      &lt;saml:SubjectConfirmation Method=&quot;urn:oasis:names:tc:SAML:2.0:cm:bearer&quot;&gt;
+        &lt;!-- Recipient must equal our ACS URL; NotOnOrAfter must be in the future --&gt;
+        &lt;saml:SubjectConfirmationData InResponseTo=&quot;_req7c1d&quot;
+            Recipient=&quot;https://app.example.com/saml/acme/acs&quot;
+            NotOnOrAfter=&quot;2026-12-09T18:05:00Z&quot;/&gt;
+      &lt;/saml:SubjectConfirmation&gt;
+    &lt;/saml:Subject&gt;
+    &lt;saml:Conditions NotBefore=&quot;2026-12-09T17:55:00Z&quot; NotOnOrAfter=&quot;2026-12-09T18:05:00Z&quot;&gt;
+      &lt;saml:AudienceRestriction&gt;
+        &lt;!-- Audience must equal our SP entity ID --&gt;
+        &lt;saml:Audience&gt;https://app.example.com/saml/acme&lt;/saml:Audience&gt;
+      &lt;/saml:AudienceRestriction&gt;
+    &lt;/saml:Conditions&gt;
+    &lt;saml:AuthnStatement AuthnInstant=&quot;2026-12-09T17:59:58Z&quot; SessionIndex=&quot;_s55b&quot;&gt;
+      &lt;saml:AuthnContext&gt;
+        &lt;saml:AuthnContextClassRef&gt;urn:oasis:names:tc:SAML:2.0:ac:classes:PasswordProtectedTransport&lt;/saml:AuthnContextClassRef&gt;
+      &lt;/saml:AuthnContext&gt;
+    &lt;/saml:AuthnStatement&gt;
+    &lt;saml:AttributeStatement&gt;
+      &lt;saml:Attribute Name=&quot;email&quot;&gt;&lt;saml:AttributeValue&gt;peter.parker@acme.com&lt;/saml:AttributeValue&gt;&lt;/saml:Attribute&gt;
+      &lt;saml:Attribute Name=&quot;groups&quot;&gt;&lt;saml:AttributeValue&gt;app-users&lt;/saml:AttributeValue&gt;&lt;/saml:Attribute&gt;
+    &lt;/saml:AttributeStatement&gt;
+  &lt;/saml:Assertion&gt;
+&lt;/samlp:Response&gt;</code></pre>
+</details>
+<h3 id="nameid">Peter's registry number (NameID)</h3>
+<p>The NameID is how the Tower knows which Peter this is. Pick a value
+that never changes.</p>
+<ul>
+<li><strong>persistent:</strong> an opaque ID that stays the same for
+Peter at this app, like a hero registry number. Best choice.</li>
+<li><strong>emailAddress:</strong> readable, but it changes. If Carol
+Danvers changes her email, the Tower would treat her as a stranger, and
+a company can hand an old address to a new hire.</li>
+<li><strong>unspecified:</strong> whatever the IdP sends. Agree in
+writing on what it holds.</li>
+<li><strong>transient:</strong> a new value at every login. Only for
+anonymous access.</li>
+</ul>
+<div class="callout villain">
+<p><strong>Villain alert:</strong> key each account on the pair (IdP
+entity ID, registry number). Never link accounts on email alone, and
+never match a user across tenants, or a Chameleon-style impostor with a
+look-alike email could walk into someone else's account.</p>
+</div>
+<details class="hero-check">
+<summary>
+Hero check: a letter addressed to Avengers Tower shows up at the
+Batcave. Should the Batcave accept it?
+</summary>
+<p>No. The Audience says who the letter is for. A letter for
+<code>https://app.example.com/saml/acme</code> must fail at any other
+SP, or at another tenant of the same SP. That's why each tenant gets its
+own entity ID.</p>
+</details>
+<h3 id="glossary">Glossary</h3>
+<div class="table-wrap"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Term</th>
+<th>Hero version</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ACS (Assertion Consumer Service)</td>
+<td>The Tower's mail slot</td>
+<td>The SP endpoint that receives the POSTed SAMLResponse</td>
+</tr>
+<tr>
+<td>Assertion</td>
+<td>The sealed letter</td>
+<td>The signed XML statement about the user</td>
+</tr>
+<tr>
+<td>AuthnRequest</td>
+<td>The ticket stub request</td>
+<td>The SP's request asking the IdP to sign the user in</td>
+</tr>
+<tr>
+<td>Binding</td>
+<td>How the letter travels</td>
+<td>How a SAML message rides on HTTP (Redirect, POST, Artifact)</td>
+</tr>
+<tr>
+<td>Entity ID</td>
+<td>The official name on the business card</td>
+<td>A unique name for an SP or IdP, usually a URL; it need not load</td>
+</tr>
+<tr>
+<td>JIT provisioning</td>
+<td>Making Peter's locker on his first visit</td>
+<td>Creating or updating the local user from the letter at login</td>
+</tr>
+<tr>
+<td>Metadata</td>
+<td>The business card</td>
+<td>XML with an entity's ID, endpoints and certificates</td>
+</tr>
+<tr>
+<td>NameID</td>
+<td>The registry number</td>
+<td>The subject identifier inside the assertion</td>
+</tr>
+<tr>
+<td>RelayState</td>
+<td>A sticky note saying where Peter was headed</td>
+<td>An opaque value the SP sends out and gets back unchanged</td>
+</tr>
+<tr>
+<td>SCIM</td>
+<td>S.H.I.E.L.D.'s roster updates</td>
+<td>A separate API that pushes user changes, including removals</td>
+</tr>
+<tr>
+<td>SLO (Single Logout)</td>
+<td>Leaving the Tower and S.H.I.E.L.D. at once</td>
+<td>An optional profile that ends both sessions together</td>
+</tr>
+<tr>
+<td>XML-DSig, XML-Enc</td>
+<td>The wax seal and the locked envelope</td>
+<td>The W3C standards SAML uses for signatures and encryption</td>
+</tr>
+</tbody>
+</table></div>
+<p class="sources">
+Sources: OASIS SAML 2.0 Technical Overview, Okta SAML field reference
+</p>
+<h2 id="roles">Roles, ownership and prerequisites</h2>
+<p>Every SAML connection has two teams who never share a console. SP
+engineering runs the Tower's front desk: the app's SAML settings and
+validation code. The IdP admin runs S.H.I.E.L.D.: the app integration in
+Okta. Agree on who owns what, who to call, and when changes can happen
+before anyone touches a setting.</p>
+<h3 id="raci">Who does what</h3>
+<p>R = does the work, A = accountable, C = consulted, I = kept
+informed.</p>
+<div class="table-wrap"><table>
+<colgroup>
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+</colgroup>
+<thead>
+<tr>
+<th>Activity</th>
+<th>SP engineering</th>
+<th>IdP admin</th>
+<th>Security</th>
+<th>App owner</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Publish SP metadata (entity ID, ACS URL, certificates)</td>
+<td>R, A</td>
+<td>I</td>
+<td>C</td>
+<td>I</td>
+</tr>
+<tr>
+<td>Create and configure the IdP app integration</td>
+<td>I</td>
+<td>R, A</td>
+<td>C</td>
+<td>C</td>
+</tr>
+<tr>
+<td>Decide which attributes and groups are sent</td>
+<td>R</td>
+<td>R</td>
+<td>C</td>
+<td>A</td>
+</tr>
+<tr>
+<td>Assign users and groups to the app</td>
+<td>I</td>
+<td>R</td>
+<td>I</td>
+<td>A</td>
+</tr>
+<tr>
+<td>Rotate the IdP signing certificate</td>
+<td>R</td>
+<td>R, A</td>
+<td>I</td>
+<td>I</td>
+</tr>
+<tr>
+<td>Rotate SP signing or encryption certificates</td>
+<td>R, A</td>
+<td>R</td>
+<td>I</td>
+<td>I</td>
+</tr>
+<tr>
+<td>Triage SSO incidents</td>
+<td>R</td>
+<td>R</td>
+<td>C</td>
+<td>I</td>
+</tr>
+<tr>
+<td>Security review and penetration test</td>
+<td>R</td>
+<td>C</td>
+<td>A</td>
+<td>I</td>
+</tr>
+<tr>
+<td>Decommission the connection</td>
+<td>R</td>
+<td>R</td>
+<td>C</td>
+<td>A</td>
+</tr>
+</tbody>
+</table></div>
+<div class="callout compliance">
+<p><strong>Compliance check:</strong> add your privacy team as C on the
+attribute and logging rows, and your support team as I on incidents,
+unless your organization already routes those through Security.</p>
+</div>
+<h3 id="before-you-start">Before you start</h3>
+<p><strong>SP side (the Tower)</strong></p>
+<ul class="task-list">
+<li><label><input type="checkbox" />The ACS and metadata endpoints run
+on HTTPS (TLS 1.2 or later) on a stable hostname with no underscores.
+Okta rejects underscores in the Single sign-on URL.</label></li>
+<li><label><input type="checkbox" />You use a maintained SAML library
+pinned to a patched version. Never hand-roll XML signature
+checks.</label></li>
+<li><label><input type="checkbox" />Server clocks sync over NTP, and you
+allow at most 2 minutes of clock skew.</label></li>
+<li><label><input type="checkbox" />Each connection can store the IdP
+entity ID, SSO URL and up to two signing certificates, so rotations need
+no downtime.</label></li>
+<li><label><input type="checkbox" />You have a store for outstanding
+ticket stubs (AuthnRequest IDs) and a replay cache of used letters
+(assertion IDs), each kept at least as long as a letter is
+valid.</label></li>
+<li><label><input type="checkbox" />Your session cookies survive the
+cross-site POST to the ACS (<a href="#c4">Runbook C,
+C4</a>).</label></li>
+<li><label><input type="checkbox" />A break-glass admin login works
+without SSO, lives in a vault, and gets tested every
+quarter.</label></li>
+<li><label><input type="checkbox" />Every ACS request writes a
+structured log line to your log platform.</label></li>
+</ul>
+<p><strong>IdP side (S.H.I.E.L.D.)</strong></p>
+<ul class="task-list">
+<li><label><input type="checkbox" />An Okta admin with the Super
+Administrator or Application Administrator role, or a custom role with
+app permissions.</label></li>
+<li><label><input type="checkbox" />The Okta groups for the app exist,
+are named, and have owners.</label></li>
+<li><label><input type="checkbox" />The app's sign-in policy is agreed,
+including MFA.</label></li>
+<li><label><input type="checkbox" />A non-production Okta org (preview
+or developer org) is ready for the first round of tests.</label></li>
+<li><label><input type="checkbox" />Test users exist: Tony Stark (admin
+role), Peter Parker (regular user), Bruce Banner (not assigned to the
+app) and Loki (deactivated).</label></li>
+</ul>
+<h3 id="toolbelt">Your toolbelt</h3>
+<div class="table-wrap"><table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Tool</th>
+<th>What it's for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SAML-tracer (Chrome; also on Firefox)</td>
+<td>Watches every login and decodes each SAML message into readable XML.
+Your first stop for any broken login.</td>
+</tr>
+<tr>
+<td>SAML Chrome Panel (Chrome)</td>
+<td>Adds a SAML tab inside Chrome DevTools, next to Network, so you see
+SAML messages among all the other requests.</td>
+</tr>
+<tr>
+<td>Chrome DevTools, Network tab with Preserve log on</td>
+<td>Shows redirects, the POST to the ACS, and which cookies went
+along.</td>
+</tr>
+<tr>
+<td><code>openssl</code></td>
+<td>Checks certificates, expiry dates and fingerprints.</td>
+</tr>
+<tr>
+<td><code>xmlsec1</code></td>
+<td>Verifies an XML signature offline against a certificate you
+trust.</td>
+</tr>
+<tr>
+<td><code>xmllint</code></td>
+<td>Pretty-prints and searches SAML XML.</td>
+</tr>
+<tr>
+<td>Okta System Log</td>
+<td>S.H.I.E.L.D.'s side of every sign-in attempt.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Which Chrome extension?</strong> Install SAML-tracer first.
+It's published by the SimpleSAMLphp project, and its store page showed
+version 1.9.5 (updated August 20, 2026) and about 400,000 users when we
+checked in late 2026. SAML Chrome Panel (version 1.9.6, last updated
+June 5, 2023) is handy if you live in DevTools. The older SAML DevTools
+extension (version 0.6, last updated in 2015) no longer works: Chrome
+disabled Manifest V2 extensions with Chrome 138 and removed the
+remaining ones from the Chrome Web Store on August 31, 2026.</p>
+<div class="callout compliance">
+<p><strong>Compliance check:</strong> these extensions can read sign-in
+traffic, including names, emails and live assertions; SAML-tracer's own
+store listing says it handles personal and authentication information.
+Get approval from your security and privacy teams before installing one
+on a work machine, and use a test account whenever you can.</p>
+</div>
+<p><strong>Capture a login with SAML-tracer in Chrome</strong></p>
+<ol type="1">
+<li>Install SAML-tracer from the Chrome Web Store and pin it to the
+toolbar.</li>
+<li>Open a private (Incognito) window, and allow the extension there
+under chrome://extensions &gt; SAML-tracer &gt; Details &gt; Allow in
+Incognito.</li>
+<li>Click the SAML-tracer icon to open its window, then sign in to the
+app with a test account.</li>
+<li>Requests carrying SAML get a SAML badge. Click one, then open the
+SAML tab to read the decoded XML.</li>
+<li>Use Export to save the trace for a ticket. When it asks for a
+cookie-filter profile, choose "Mask values". The SAML messages inside
+the export can still hold personal data, so share it only through
+channels your privacy team approves.</li>
+</ol>
+<p>With SAML Chrome Panel, open DevTools (F12), switch to the SAML tab,
+and run the login in that same tab.</p>
+<div class="callout villain">
+<p><strong>Villain alert:</strong> never paste a real SAML Response into
+an online decoder. Until it expires it works like a key to the user's
+account, and it carries personal data. Decode it on your own machine
+instead:</p>
+</div>
+<details class="show-me">
+<summary>
+Show me the command-line toolkit (openssl, xmllint, decoding)
+</summary>
+<pre class="bash"><code># Inspect a PEM certificate: subject, issuer, validity dates, SHA-256 fingerprint
+openssl x509 -in idp-signing.pem -noout -subject -issuer -dates -fingerprint -sha256
+
+# Fail if the certificate expires within 30 days
+openssl x509 -in idp-signing.pem -noout -checkend $((30*24*3600)) \
+  &amp;&amp; echo &quot;OK: more than 30 days left&quot; || echo &quot;WARNING: expires within 30 days&quot;
+
+# Extract the first signing certificate from IdP metadata into a PEM file
+curl -fsS &quot;https://{okta_domain}/app/{app_id}/sso/saml/metadata&quot; -o idp-metadata.xml
+xmllint --xpath &quot;string((//*[local-name()=&#39;KeyDescriptor&#39;][not(@use) or @use=&#39;signing&#39;]//*[local-name()=&#39;X509Certificate&#39;])[1])&quot; idp-metadata.xml \
+  | tr -d &#39; \n\r&#39; | fold -w 64 \
+  | { echo &#39;-----BEGIN CERTIFICATE-----&#39;; cat; echo; echo &#39;-----END CERTIFICATE-----&#39;; } &gt; idp-signing.pem
+
+# Decode a POST-binding SAMLResponse for reading. Pretty-printing changes whitespace and
+# breaks the signature, so verify the raw file instead (Runbook C, C3).
+printf &#39;%s&#39; &quot;$SAML_RESPONSE&quot; | base64 --decode | xmllint --format -
+
+# Decode a Redirect-binding SAMLRequest (URL-encoded, base64, raw DEFLATE)
+python3 -c &#39;import sys,base64,zlib,urllib.parse as u; print(zlib.decompress(base64.b64decode(u.unquote(sys.argv[1])), -15).decode())&#39; &quot;$SAML_REQUEST&quot;</code></pre>
+</details>
+<h3 id="intake">Mission intake form</h3>
+<p>Copy this table for each new connection and fill it in before Runbook
+A starts.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Connection name and customer or tenant ID</td>
+<td></td>
+</tr>
+<tr>
+<td>Environment (sandbox or production)</td>
+<td></td>
+</tr>
+<tr>
+<td>SP owner and contact</td>
+<td></td>
+</tr>
+<tr>
+<td>IdP owner and contact</td>
+<td></td>
+</tr>
+<tr>
+<td>Support team contact (help desk, identity team, vendor support)</td>
+<td></td>
+</tr>
+<tr>
+<td>Privacy or compliance reviewer and approval date</td>
+<td></td>
+</tr>
+<tr>
+<td>Escalation contacts, both sides</td>
+<td></td>
+</tr>
+<tr>
+<td>IdP product and version (Okta, Entra ID, other)</td>
+<td></td>
+</tr>
+<tr>
+<td>SP entity ID</td>
+<td></td>
+</tr>
+<tr>
+<td>ACS URL or URLs</td>
+<td></td>
+</tr>
+<tr>
+<td>SP metadata URL</td>
+<td></td>
+</tr>
+<tr>
+<td>IdP metadata URL</td>
+<td></td>
+</tr>
+<tr>
+<td>IdP entity ID and SSO URL</td>
+<td></td>
+</tr>
+<tr>
+<td>IdP signing certificate SHA-256 fingerprint and expiry</td>
+<td></td>
+</tr>
+<tr>
+<td>NameID format and source attribute</td>
+<td></td>
+</tr>
+<tr>
+<td>Required attributes (name, format, example value)</td>
+<td></td>
+</tr>
+<tr>
+<td>Group-to-role mapping</td>
+<td></td>
+</tr>
+<tr>
+<td>Flows allowed (SP-initiated, IdP-initiated, both)</td>
+<td></td>
+</tr>
+<tr>
+<td>Signed AuthnRequests (yes or no)</td>
+<td></td>
+</tr>
+<tr>
+<td>Encrypted assertions (yes or no)</td>
+<td></td>
+</tr>
+<tr>
+<td>Provisioning and deprovisioning method (JIT, SCIM, manual)</td>
+<td></td>
+</tr>
+<tr>
+<td>MFA requirement and expected AuthnContext</td>
+<td></td>
+</tr>
+<tr>
+<td>SP session lifetime</td>
+<td></td>
+</tr>
+<tr>
+<td>Break-glass accounts</td>
+<td></td>
+</tr>
+<tr>
+<td>Test users</td>
+<td></td>
+</tr>
+<tr>
+<td>Target go-live date and change window</td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<details class="hero-check">
+<summary>
+Hero check: Wayne Enterprises asks you to paste a failing SAMLResponse
+into a free online decoder. What do you do?
+</summary>
+<p>Don't. The response is a live credential until it expires and it
+carries personal data. Decode it locally with the commands above, or ask
+them to send a SAML-tracer export through your approved support
+channel.</p>
+</details>
+<p class="sources">
+Sources: Okta SAML field reference, SAML-tracer on the Chrome Web Store,
+SAML Chrome Panel on the Chrome Web Store, SAML-tracer source, Chrome:
+Manifest V2 support timeline
+</p>
+<h2 id="runbook-a">Runbook A: New integration setup</h2>
+<p>A new connection goes live after seven steps and a passing test plan,
+first in sandbox and then in production. In hero terms: the Tower and
+S.H.I.E.L.D. swap business cards, agree on what goes in the letters, and
+then rehearse the mission before anyone relies on it.</p>
+<ul>
+<li><strong>Trigger:</strong> a customer, business unit or app owner
+asks for SAML single sign-on.</li>
+<li><strong>Prerequisites:</strong> the <a
+href="#before-you-start">Before you start</a> checklists are done and
+the <a href="#intake">Mission intake form</a> is filled in.</li>
+<li><strong>Done when:</strong> every test in A6 passes in production
+and the A7 go-live checklist is signed off.</li>
+</ul>
+<figure class="flow-figure" aria-label="Runbook A steps and the two handoffs between teams">
+<ol class="steps">
+<li><b>A1</b> Agree the design <span class="tag tag-ok">Both</span></li>
+<li><b>A2</b> SP connection and keys <span class="tag tag-info">SP</span></li>
+<li class="handoff">SP metadata URL &rarr; IdP admin</li>
+<li><b>A3</b> App integration in Okta <span class="tag tag-warn">IdP</span></li>
+<li class="handoff">IdP metadata URL &rarr; SP team</li>
+<li><b>A4</b> Load IdP configuration <span class="tag tag-info">SP</span></li>
+<li><b>A5</b> Attributes and provisioning <span class="tag tag-info">SP</span></li>
+<li><b>A6</b> Test plan <span class="tag tag-ok">Both</span></li>
+<li><b>A7</b> Go live <span class="tag tag-ok">Both</span></li>
+</ol>
+</figure>
+<p>The two blue arrows are handoffs between teams. Agree in A1 who sends
+each metadata URL, and by when, so neither team waits on the other.</p>
+<h3 id="a1">A1. Agree the design decisions <span
+class="tag tag-ok">Both</span></h3>
+<p>Settle these before anyone opens a console, and write each answer in
+the intake form.</p>
+<div class="table-wrap"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Decision</th>
+<th>Recommended default</th>
+<th>Why, in hero terms</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Login flows</td>
+<td>SP-initiated only; add IdP-initiated only when people need a
+dashboard tile that signs them straight in</td>
+<td>With a ticket stub (InResponseTo), the Tower can spot letters Peter
+never asked for</td>
+</tr>
+<tr>
+<td>NameID</td>
+<td>Persistent format carrying an immutable IdP user ID</td>
+<td>A registry number never changes; emails do and get reused</td>
+</tr>
+<tr>
+<td>What the IdP signs</td>
+<td>Both the Response and the Assertion</td>
+<td>Seal the envelope and the letter; it costs nothing</td>
+</tr>
+<tr>
+<td>Algorithms</td>
+<td>RSA-SHA256 signature, SHA-256 digest</td>
+<td>SHA-1 is an old seal that forgers can copy</td>
+</tr>
+<tr>
+<td>Assertion encryption</td>
+<td>Off, unless attributes are sensitive or something in between can
+read the POST</td>
+<td>HTTPS already protects the trip; encryption adds key management</td>
+</tr>
+<tr>
+<td>Signed AuthnRequests</td>
+<td>Off for a single ACS URL; on when the SP has several</td>
+<td>In Okta, Signed Requests lets the request pick the mail slot, so it
+must be sealed</td>
+</tr>
+<tr>
+<td>Provisioning</td>
+<td>JIT for create and update, SCIM for removals where available</td>
+<td>JIT makes Peter's locker on his first visit but never clears it
+out</td>
+</tr>
+<tr>
+<td>Single Logout</td>
+<td>Off unless required; keep SP sessions short instead</td>
+<td>SLO is fragile across browsers and apps</td>
+</tr>
+</tbody>
+</table></div>
+<div class="callout compliance">
+<p><strong>Compliance check:</strong> have your privacy team approve the
+attribute list (step A3.8) and your support team agree the change window
+before production.</p>
+</div>
+<h3 id="a2">A2. Create the SP connection and keys <span
+class="tag tag-info">SP</span></h3>
+<ol type="1">
+<li>Choose identifiers per connection:
+<code>https://{sp_host}/saml/{tenant}</code> as the entity ID and
+<code>https://{sp_host}/saml/{tenant}/acs</code> as the ACS URL.
+Separate entity IDs mean a letter for Stark Industries fails the address
+check at Wayne Enterprises.</li>
+<li>If you'll sign AuthnRequests or receive encrypted letters, generate
+key pairs. Self-signed certificates are normal in SAML: trust comes from
+pinning the certificate, not from a certificate authority.</li>
+<li>Publish SP metadata at
+<code>https://{sp_host}/saml/{tenant}/metadata</code> (see <a
+href="#reference">Reference implementation</a>) and send that URL, or
+the entity ID and ACS URL, to the IdP admin.</li>
+</ol>
+<details class="show-me">
+<summary>
+Show me the key-generation commands
+</summary>
+<pre class="bash"><code># Separate key pairs for signing and encryption; store private keys in your secrets manager
+openssl req -x509 -newkey rsa:3072 -sha256 -days 730 -nodes \
+  -keyout sp-signing.key -out sp-signing.crt \
+  -subj &quot;/CN=app.example.com SAML signing 2026&quot;
+openssl req -x509 -newkey rsa:3072 -sha256 -days 730 -nodes \
+  -keyout sp-encryption.key -out sp-encryption.crt \
+  -subj &quot;/CN=app.example.com SAML encryption 2026&quot;</code></pre>
+</details>
+<h3 id="a3">A3. Create the app integration in the IdP <span
+class="tag tag-warn">IdP</span></h3>
+<p>Every IdP needs the same inputs: the SP entity ID as the audience,
+the ACS URL as where letters go, a NameID format and source, the
+attributes to send, the signing options, and who's allowed in. Here's
+how S.H.I.E.L.D. does it in Okta (Okta Identity Engine; menu names as of
+December 2026):</p>
+<ol type="1">
+<li>Go to <strong>Applications and Resources &gt; Applications</strong>.
+Older orgs show <strong>Applications &gt; Applications</strong>.</li>
+<li>Click <strong>Create App Integration</strong>, choose the
+<strong>Classic experience</strong> (formerly the App Integration
+Wizard), select <strong>SAML 2.0</strong>, and continue.</li>
+<li><strong>General Settings:</strong> enter the app name and logo. If
+people must start at the app, select <strong>Do not display application
+icon to users</strong> (see step 12).</li>
+<li><strong>Configure SAML:</strong>
+<ul>
+<li><strong>Single sign-on URL:</strong> the ACS URL. Leave <strong>Use
+this for Recipient URL and Destination URL</strong> selected.</li>
+<li><strong>Audience URI (SP Entity ID):</strong> the SP entity ID.</li>
+<li><strong>Default RelayState:</strong> leave blank.</li>
+<li><strong>Name ID format:</strong> Persistent.</li>
+<li><strong>Application username:</strong> see step 9. Set
+<strong>Update application username on</strong> to <strong>Create and
+update</strong>.</li>
+</ul></li>
+<li>Click <strong>Show Advanced Settings</strong> and set:
+<ul>
+<li><strong>Response:</strong> Signed. <strong>Assertion
+Signature:</strong> Signed.</li>
+<li><strong>Signature Algorithm:</strong> RSA-SHA256. <strong>Digest
+Algorithm:</strong> SHA256.</li>
+<li><strong>Assertion Encryption:</strong> Unencrypted, or Encrypted
+with the SP's encryption certificate uploaded.</li>
+<li><strong>Signature Certificate</strong> and <strong>Signed
+Requests:</strong> only if the SP signs AuthnRequests. With Signed
+Requests on, the request must include NameIDPolicy.</li>
+<li><strong>Honor Force Authentication:</strong> Yes, so the app can ask
+for a fresh sign-in before risky actions.</li>
+<li><strong>SAML Issuer ID:</strong> leave the default
+<code>http://www.okta.com/${org.externalKey}</code>.</li>
+</ul></li>
+<li>Use <strong>Preview the SAML Assertion</strong> to check the NameID,
+Audience and Destination before saving.</li>
+<li>Choose <strong>I'm an Okta customer adding an internal app</strong>,
+then <strong>Finish</strong>.</li>
+<li>On the <strong>Sign On</strong> tab, under <strong>Attribute
+Statements</strong>, click <strong>Add expression</strong> for each
+attribute. Newer orgs manage these as custom claims here; older ones
+keep them under <strong>Show legacy configuration</strong>. Okta no
+longer lets you add claims while creating the app.
+<ul>
+<li><code>email</code> = <code>user.profile.email</code></li>
+<li><code>firstName</code> = <code>user.profile.firstName</code></li>
+<li><code>lastName</code> = <code>user.profile.lastName</code></li>
+<li><code>groups</code>: send only the app's groups. In the legacy group
+statement, use <strong>Starts with</strong> and a prefix such as
+<code>app-</code>, not the regex <code>.*</code>, which hands the Tower
+every group Tony Stark belongs to and bloats the letter.</li>
+</ul></li>
+<li>To send Okta's immutable user ID as the NameID (the registry
+number), go to <strong>Directory &gt; Profile Editor</strong>, open the
+app's mappings from Okta to the app, and override the username with
+<code>user.getInternalProperty("id")</code>. Preview an assertion
+afterwards to confirm the NameID changed.</li>
+<li>On the <strong>Sign On</strong> tab, assign an app sign-in policy
+that requires MFA.</li>
+<li>On the <strong>Assignments</strong> tab, assign the app to groups,
+not individual users.</li>
+<li>If people must start at the app, keep the SAML app hidden and add a
+<strong>Bookmark App</strong> pointing at
+<code>https://{sp_host}/saml/{tenant}/login</code>. Users still get a
+tile, and the login runs SP-initiated, ticket stub and all.</li>
+<li>On the <strong>Sign On</strong> tab, open <strong>View SAML setup
+instructions</strong> and copy the <strong>Identity Provider Single
+Sign-On URL</strong>, <strong>Identity Provider Issuer</strong> and
+<strong>X.509 Certificate</strong>. The metadata URL follows the pattern
+<code>https://{okta_domain}/app/{app_id}/sso/saml/metadata</code>. Send
+it to the SP team.</li>
+</ol>
+<details class="show-me">
+<summary>
+Show me the same Okta app as Terraform
+</summary>
+<p>The <code>attribute_statements</code> blocks map to Okta's legacy
+attribute statements, so manage claims in Terraform or in the console,
+never both.</p>
+<pre class="hcl"><code>resource &quot;okta_app_saml&quot; &quot;acme&quot; {
+  label                    = &quot;Example App (SAML) - acme&quot;
+  sso_url                  = &quot;https://app.example.com/saml/acme/acs&quot;
+  recipient                = &quot;https://app.example.com/saml/acme/acs&quot;
+  destination              = &quot;https://app.example.com/saml/acme/acs&quot;
+  audience                 = &quot;https://app.example.com/saml/acme&quot;
+  subject_name_id_template = &quot;$${user.userName}&quot; # the app username, mapped to the Okta user ID in A3 step 9
+  subject_name_id_format   = &quot;urn:oasis:names:tc:SAML:2.0:nameid-format:persistent&quot;
+  response_signed          = true
+  assertion_signed         = true
+  signature_algorithm      = &quot;RSA_SHA256&quot;
+  digest_algorithm         = &quot;SHA256&quot;
+  honor_force_authn        = true
+  authn_context_class_ref  = &quot;urn:oasis:names:tc:SAML:2.0:ac:classes:PasswordProtectedTransport&quot;
+
+  attribute_statements {
+    name      = &quot;email&quot;
+    namespace = &quot;urn:oasis:names:tc:SAML:2.0:attrname-format:basic&quot;
+    values    = [&quot;user.email&quot;]
+  }
+
+  attribute_statements {
+    type         = &quot;GROUP&quot;
+    name         = &quot;groups&quot;
+    namespace    = &quot;urn:oasis:names:tc:SAML:2.0:attrname-format:basic&quot;
+    filter_type  = &quot;STARTS_WITH&quot;
+    filter_value = &quot;app-&quot;
+  }
+}
+
+output &quot;idp_metadata_url&quot; {
+  value = okta_app_saml.acme.metadata_url
+}</code></pre>
+</details>
+<h3 id="a4">A4. Load the IdP configuration <span
+class="tag tag-info">SP</span></h3>
+<ol type="1">
+<li>Import the IdP metadata URL. Store the IdP entity ID, SSO URL and
+signing certificate on the connection.</li>
+<li>Record the certificate's SHA-256 fingerprint and expiry in the
+intake form and in certificate monitoring (<a href="#b5">Runbook
+B</a>).</li>
+<li>Turn on strict checks: signed assertions required, SHA-1 rejected,
+at most 2 minutes of clock skew, and InResponseTo checked for
+SP-initiated logins.</li>
+<li>Keep the connection switched off for real users until A6
+passes.</li>
+</ol>
+<h3 id="a5">A5. Map attributes and set up provisioning <span
+class="tag tag-info">SP</span></h3>
+<div class="table-wrap"><table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>SAML attribute</th>
+<th>Local field</th>
+<th>Required</th>
+<th>Rule</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>NameID (persistent)</td>
+<td><code>external_id</code>, unique per connection</td>
+<td>Yes</td>
+<td>The account key; never changes</td>
+</tr>
+<tr>
+<td><code>email</code></td>
+<td><code>email</code></td>
+<td>Yes</td>
+<td>Must be in one of the tenant's verified domains</td>
+</tr>
+<tr>
+<td><code>firstName</code>, <code>lastName</code></td>
+<td>Display name</td>
+<td>No</td>
+<td>Updated on every login</td>
+</tr>
+<tr>
+<td><code>groups</code></td>
+<td>Roles</td>
+<td>Yes, if roles come from the IdP</td>
+<td>Mapped through an explicit table; unknown groups are ignored; no
+mapped group means no access</td>
+</tr>
+</tbody>
+</table></div>
+<p>How JIT (just-in-time) accounts work:</p>
+<ol type="1">
+<li>Look the user up by (connection, NameID). If found, update the
+profile and roles from this letter; S.H.I.E.L.D. is the source of
+truth.</li>
+<li>If not found and JIT is on for the connection, create the user with
+the mapped roles. Peter gets his locker on his first visit.</li>
+<li>Never link an SSO login to an existing password account by email
+alone. Make the user prove they own the old account, or have an admin
+link it.</li>
+<li>Reject emails outside the tenant's verified domains.</li>
+<li>Fail closed: if a required attribute is missing or empty, nobody
+gets in.</li>
+</ol>
+<div class="callout villain">
+<p><strong>Villain alert:</strong> silent email linking is how a
+Chameleon-style impostor takes over an account. If an attacker controls
+any IdP that can send <code>tony.stark@acme.com</code>, they'd inherit
+Tony's existing account.</p>
+</div>
+<p>JIT only runs at login, so it never removes access. If S.H.I.E.L.D.
+benches Loki, his Tower session keeps working until it expires. Keep SP
+sessions short (for example, no longer than a working day), and add SCIM
+deprovisioning or a regular access review.</p>
+<p><strong>SCIM with an Okta custom SAML app:</strong> on the app's
+<strong>General</strong> tab, edit <strong>App Settings</strong>, set
+<strong>Provisioning</strong> to <strong>SCIM</strong> and save. Then
+set the SCIM base URL, authentication and operations (Create, Update,
+Deactivate) on the new <strong>Provisioning</strong> tab. If the SCIM
+option is missing, ask Okta Support to enable provisioning for your
+org.</p>
+<details class="hero-check">
+<summary>
+Hero check: Loki is deactivated in Okta at 2:00 PM. He signed in to the
+app at 1:55 PM. Can he still use the app at 2:30 PM?
+</summary>
+<p>Yes, if the app relies on JIT alone and its session lasts longer than
+35 minutes. JIT never logs anyone out. That's why you cap session length
+and add SCIM deprovisioning, which tells the app the moment S.H.I.E.L.D.
+benches someone.</p>
+</details>
+<h3 id="a6">A6. Run the test plan <span
+class="tag tag-ok">Both</span></h3>
+<p>Run every test in sandbox, then again in production with a pilot
+group. Capture each run with SAML-tracer and attach the export to the
+change record, where your privacy team allows it. Use the Result column
+to track progress.</p>
+<div class="table-wrap"><table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>ID</th>
+<th>Test</th>
+<th>Expected result</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>T1</td>
+<td>Peter Parker signs in from the app (SP-initiated)</td>
+<td>Lands on the page he asked for, with member rights</td>
+<td>Not run</td>
+</tr>
+<tr>
+<td>T2</td>
+<td>Peter clicks the app's tile on his Okta dashboard
+(IdP-initiated)</td>
+<td>Signs in if allowed; otherwise a clear error</td>
+<td>Not run</td>
+</tr>
+<tr>
+<td>T3</td>
+<td>Bruce Banner, not assigned, tries to sign in</td>
+<td>Okta refuses; the app receives nothing</td>
+<td>Not run</td>
+</tr>
+<tr>
+<td>T4</td>
+<td>Loki, deactivated, tries to sign in</td>
+<td>Okta refuses</td>
+<td>Not run</td>
+</tr>
+<tr>
+<td>T5</td>
+<td>Deep link, then an outside URL in RelayState</td>
+<td>Deep link works; outside URL lands on the home page</td>
+<td>Not run</td>
+</tr>
+<tr>
+<td>T6</td>
+<td>Remove Tony Stark from <code>app-admins</code>, then sign in
+again</td>
+<td>Admin rights gone at the next login</td>
+<td>Not run</td>
+</tr>
+<tr>
+<td>T7</td>
+<td>Post a captured SAMLResponse a second time</td>
+<td>Rejected as a replay</td>
+<td>Not run</td>
+</tr>
+<tr>
+<td>T8</td>
+<td>Change the NameID in a captured response and post it</td>
+<td>Rejected: invalid signature</td>
+<td>Not run</td>
+</tr>
+<tr>
+<td>T9</td>
+<td>Post a captured response after it expires</td>
+<td>Rejected: expired</td>
+<td>Not run</td>
+</tr>
+<tr>
+<td>T10</td>
+<td>Post Stark Industries' response to the Wayne Enterprises ACS</td>
+<td>Rejected: audience mismatch</td>
+<td>Not run</td>
+</tr>
+<tr>
+<td>T11</td>
+<td>Sign in as a user with no MFA enrolled</td>
+<td>Okta enforces the MFA policy</td>
+<td>Not run</td>
+</tr>
+<tr>
+<td>T12</td>
+<td>Log out</td>
+<td>App session ends; the Okta session ends too if SLO is on</td>
+<td>Not run</td>
+</tr>
+<tr>
+<td>T13</td>
+<td>Break-glass admin login while SSO is broken</td>
+<td>Works</td>
+<td>Not run</td>
+</tr>
+<tr>
+<td>T14</td>
+<td>Sign in as a user in hundreds of groups</td>
+<td>Works, or fails gracefully with a logged error and no 500</td>
+<td>Not run</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="a7">A7. Go live <span class="tag tag-ok">Both</span></h3>
+<ul class="task-list">
+<li><label><input type="checkbox" />The production IdP app matches the
+reviewed sandbox setup, or was applied from Terraform.</label></li>
+<li><label><input type="checkbox" />The production SP connection points
+at the production IdP metadata, not the preview org.</label></li>
+<li><label><input type="checkbox" />The certificate fingerprint and
+expiry are recorded and monitored (<a href="#b5">Runbook
+B</a>).</label></li>
+<li><label><input type="checkbox" />All A6 tests pass in production with
+the pilot group.</label></li>
+<li><label><input type="checkbox" />Alerts from <a
+href="#monitoring">Monitoring, logging and alerting</a> are
+live.</label></li>
+<li><label><input type="checkbox" />Break-glass accounts are
+verified.</label></li>
+<li><label><input type="checkbox" />Your support team has <a
+href="#runbook-c">Runbook C</a> and the escalation
+contacts.</label></li>
+<li><label><input type="checkbox" />Your privacy or compliance team has
+signed off on the attributes and logging.</label></li>
+<li><label><input type="checkbox" />Users have the login URL and the
+go-live date.</label></li>
+<li><label><input type="checkbox" />After the pilot, SSO enforcement is
+on for the tenant's domains, which turns off password
+login.</label></li>
+</ul>
+<p><strong>Rollback:</strong> turn off SSO enforcement for the tenant so
+users fall back to their previous login. On the IdP side, unassign the
+groups or deactivate the app. Don't delete either side's configuration
+during an incident; you'll need it for the retry.</p>
+<p class="sources">
+Sources: Okta: create SAML app integrations, Okta SAML field reference,
+Okta custom claims, Okta group attribute statements, Okta Bookmark App,
+Okta SCIM for custom apps, Okta metadata URL, Okta Developer Forum: Okta
+user ID as NameID, Terraform okta_app_saml
+</p>
+<h2 id="reference">Reference implementation</h2>
+<p>Here's the Tower's front desk built two ways: one in Python (Flask
+and python3-saml) and one in TypeScript (Express and <span
+class="citation"
+data-cites="node-saml/node-saml">@node-saml/node-saml</span>). Both ran
+the same mission against a simulated Okta on 2026-12-09 and passed: 20
+of 20 checks in Python, 21 of 21 in TypeScript.</p>
+<p>The mission threw everything at them: a normal login, Loki replaying
+an old letter, Mystique editing the NameID and wrapping a forged letter
+around a real one, a letter addressed to the wrong tenant, an expired
+letter, a letter nobody asked for, a fake seal, an unsealed letter, a
+DOCTYPE trick, a comment hidden inside the NameID, an outdated SHA-1
+seal, outsiders' email domains, users with no mapped group, an
+open-redirect attempt, a certificate rotation, and a 10 MB flood. The
+tests and the simulator ship with this runbook as
+<code>saml-reference-sp.zip</code>.</p>
+<div class="callout related"><p><strong>Related:</strong> an independent check of this package, with its own test runs and fifteen suggested changes, is in <a href="/saml-reference-sp-review.html">Review: SAML Reference Service Providers</a>.</p></div>
+<h3 id="decides">How the front desk decides, step by step</h3>
+<p>Both apps run the same checks in the same order when a letter reaches
+the ACS:</p>
+<ol type="1">
+<li><strong>Expected envelope?</strong> The RelayState must match this
+browser's login-state cookie, unless the connection allows IdP-initiated
+logins.</li>
+<li><strong>Quick pat-down.</strong> Refuse POSTs over 512 KB, any
+DOCTYPE, and any SHA-1 seal.</li>
+<li><strong>Seal, address, time, ticket.</strong> The library checks the
+signature against the pinned certificate, the issuer, the audience, the
+destination, the time window and InResponseTo.</li>
+<li><strong>Right visitor?</strong> The ticket stub in the letter must
+be the one this browser was given, not just any outstanding one.</li>
+<li><strong>Seen before?</strong> Each assertion ID is accepted once,
+until it expires.</li>
+<li><strong>Locker rules.</strong> Apply the JIT rules from A5: verified
+email domain, at least one mapped group, fail closed.</li>
+<li><strong>Fresh badge.</strong> Create a brand-new session and
+redirect only to a same-site path.</li>
+</ol>
+<h3 id="versions">Versions tested</h3>
+<div class="table-wrap"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Component</th>
+<th>Version</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>python3-saml</td>
+<td>1.16.0</td>
+<td>Latest release on PyPI, published 9 October 2023</td>
+</tr>
+<tr>
+<td>xmlsec (Python), lxml</td>
+<td>1.3.18, 6.2.1</td>
+<td>If import fails with a libxml2 version mismatch, reinstall lxml from
+source: <code>pip install --no-binary lxml lxml</code></td>
+</tr>
+<tr>
+<td>Flask</td>
+<td>3.1.3</td>
+<td>On Python 3.13</td>
+</tr>
+<tr>
+<td><span class="citation"
+data-cites="node-saml/node-saml">@node-saml/node-saml</span></td>
+<td>5.2.0</td>
+<td>Latest on npm; bundles xml-crypto 6.4.0</td>
+</tr>
+<tr>
+<td>Express</td>
+<td>5.3.0</td>
+<td>On Node.js 22</td>
+</tr>
+</tbody>
+</table></div>
+<p>On 2026-12-09, <code>npm audit</code> and <code>pip-audit</code>
+reported no known vulnerabilities in these dependencies.</p>
+<h3 id="factory-settings">Factory settings to change before you go
+live</h3>
+<p>Out of the box, both libraries leave a few doors unlocked. Each row
+was confirmed in testing or in the library's source code.</p>
+<div class="table-wrap"><table>
+<colgroup>
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+</colgroup>
+<thead>
+<tr>
+<th>Library</th>
+<th>Setting</th>
+<th>Default</th>
+<th>Set to</th>
+<th>What goes wrong otherwise</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>python3-saml</td>
+<td><code>strict</code></td>
+<td>true</td>
+<td>true</td>
+<td>Turning it off, as some tutorials do while debugging, skips almost
+every check</td>
+</tr>
+<tr>
+<td>python3-saml</td>
+<td><code>wantAssertionsSigned</code></td>
+<td>false</td>
+<td>true</td>
+<td>An unsealed letter inside a sealed envelope is accepted</td>
+</tr>
+<tr>
+<td>python3-saml</td>
+<td><code>rejectDeprecatedAlgorithm</code></td>
+<td>false</td>
+<td>true</td>
+<td>A SHA-1 sealed response was accepted in testing</td>
+</tr>
+<tr>
+<td>python3-saml</td>
+<td><code>ALLOWED_CLOCK_DRIFT</code> (module constant)</td>
+<td>300 seconds</td>
+<td>120 seconds</td>
+<td>The Conditions window (NotBefore, NotOnOrAfter) gets 5 minutes of
+slack. The subject confirmation's NotOnOrAfter gets no slack at all, so
+in testing a letter 10 seconds past it was rejected with either
+setting.</td>
+</tr>
+<tr>
+<td>python3-saml</td>
+<td>InResponseTo check</td>
+<td>Runs only when the Response carries one</td>
+<td>Enforce it in your own code</td>
+<td>A letter nobody asked for passes an SP-initiated check</td>
+</tr>
+<tr>
+<td>python3-saml</td>
+<td>A DOCTYPE in the response</td>
+<td>Raises <code>DTDForbidden</code></td>
+<td>Catch it and deny</td>
+<td>The ACS crashes with an HTTP 500</td>
+</tr>
+<tr>
+<td>Flask</td>
+<td><code>MAX_CONTENT_LENGTH</code></td>
+<td>No limit</td>
+<td>512 KB</td>
+<td>Huge POSTs reach the XML parser</td>
+</tr>
+<tr>
+<td>node-saml</td>
+<td><code>validateInResponseTo</code></td>
+<td>never</td>
+<td>always (ifPresent if IdP-initiated is allowed)</td>
+<td>Captured responses replay until they expire</td>
+</tr>
+<tr>
+<td>node-saml</td>
+<td><code>rejectReplayedAssertions</code></td>
+<td>false</td>
+<td>true</td>
+<td>IdP-initiated letters can be replayed</td>
+</tr>
+<tr>
+<td>node-saml</td>
+<td><code>acceptedClockSkewMs</code></td>
+<td>0</td>
+<td>120000</td>
+<td>Logins fail on ordinary clock drift</td>
+</tr>
+<tr>
+<td>node-saml</td>
+<td><code>signatureAlgorithm</code>, <code>digestAlgorithm</code></td>
+<td>sha1</td>
+<td>sha256</td>
+<td>Signed AuthnRequests use SHA-1</td>
+</tr>
+<tr>
+<td>node-saml</td>
+<td>SHA-1 on incoming responses</td>
+<td>Accepted</td>
+<td>Reject before validating</td>
+<td>A SHA-1 sealed response was accepted in testing</td>
+</tr>
+<tr>
+<td>node-saml</td>
+<td>A DOCTYPE in the response</td>
+<td>Accepted, with a deprecation warning</td>
+<td>Reject before validating</td>
+<td>Parser tricks get a foothold</td>
+</tr>
+<tr>
+<td>node-saml</td>
+<td><code>identifierFormat</code></td>
+<td>emailAddress</td>
+<td>persistent</td>
+<td>Accounts keyed on emails that change</td>
+</tr>
+<tr>
+<td>node-saml</td>
+<td><code>cacheProvider</code></td>
+<td>In-memory, per process</td>
+<td>One shared store per IdP connection</td>
+<td>Multi-server apps lose login state, and a cache shared across IdPs
+lets one IdP answer another's request</td>
+</tr>
+</tbody>
+</table></div>
+<details class="show-me">
+<summary>
+Show me the Python reference SP (Flask + python3-saml)
+</summary>
+<pre class="bash"><code>pip install &quot;python3-saml==1.16.0&quot; &quot;flask&gt;=3.1&quot;</code></pre>
+<pre class="python"><code>&quot;&quot;&quot;Multi-tenant SAML 2.0 Service Provider with python3-saml 1.16 and Flask 3.
+
+One connection per tenant. SP-initiated login is the default; IdP-initiated
+login is accepted only for connections that allow it.
+
+Production notes:
+- Replace TTLStore with Redis (SET NX PX for add_if_absent, GETDEL for pop)
+  so that every app instance shares login state and the replay cache.
+- Load CONNECTIONS from your database and private keys from a secrets manager.
+- Behind a TLS-terminating proxy, wrap the app in werkzeug&#39;s ProxyFix so that
+  request.scheme and request.host match the public ACS URL.
+&quot;&quot;&quot;
+from __future__ import annotations
+
+import logging
+import os
+import secrets
+import threading
+import time
+import uuid
+from urllib.parse import urlsplit
+
+from flask import Flask, Response, abort, redirect, request, session
+from onelogin.saml2.auth import OneLogin_Saml2_Auth
+from onelogin.saml2.constants import OneLogin_Saml2_Constants as C
+from onelogin.saml2.settings import OneLogin_Saml2_Settings
+
+# python3-saml allows 300 s of clock drift by default; this runbook uses 120 s.
+C.ALLOWED_CLOCK_DRIFT = 120
+
+log = logging.getLogger(&quot;saml&quot;)
+SP_HOST = os.environ.get(&quot;SP_HOST&quot;, &quot;app.example.com&quot;)
+STATE_COOKIE = &quot;saml_state&quot;
+LOGIN_TTL_SECONDS = 600
+
+# One record per tenant. idp_signing_certs holds one PEM, or two during a rotation.
+CONNECTIONS: dict[str, dict] = {
+    &quot;acme&quot;: {
+        &quot;idp_entity_id&quot;: &quot;http://www.okta.com/exk1a2b3c4&quot;,
+        &quot;idp_sso_url&quot;: &quot;https://example.okta.com/app/example_app/exk1a2b3c4/sso/saml&quot;,
+        &quot;idp_signing_certs&quot;: [os.environ.get(&quot;ACME_IDP_CERT&quot;, &quot;&quot;)],
+        &quot;allow_idp_initiated&quot;: False,
+        &quot;email_domains&quot;: {&quot;acme.com&quot;},
+        &quot;group_roles&quot;: {&quot;app-admins&quot;: &quot;admin&quot;, &quot;app-users&quot;: &quot;member&quot;},
+    },
+}
+
+
+class TTLStore:
+    &quot;&quot;&quot;In-process stand-in for Redis. Not shared across processes.&quot;&quot;&quot;
+
+    def __init__(self) -&gt; None:
+        self._data: dict[str, tuple[float, object]] = {}
+        self._lock = threading.Lock()
+
+    def put(self, key: str, value: object, ttl: float) -&gt; None:
+        with self._lock:
+            self._data[key] = (time.time() + ttl, value)
+
+    def pop(self, key: str) -&gt; object | None:
+        with self._lock:
+            expires, value = self._data.pop(key, (0.0, None))
+        return value if expires &gt; time.time() else None
+
+    def add_if_absent(self, key: str, expires_at: float) -&gt; bool:
+        with self._lock:
+            current = self._data.get(key)
+            if current and current[0] &gt; time.time():
+                return False
+            self._data[key] = (expires_at, True)
+            return True
+
+
+PENDING_LOGINS = TTLStore()  # state -&gt; {&quot;request_id&quot;, &quot;return_to&quot;}
+SEEN_ASSERTIONS = TTLStore()  # &quot;tenant:assertion_id&quot; -&gt; True, until the assertion expires
+USERS: dict[tuple[str, str], dict] = {}  # (tenant, NameID) -&gt; user record
+
+app = Flask(__name__)
+app.secret_key = os.environ.get(&quot;FLASK_SECRET_KEY&quot;) or secrets.token_hex(32)
+app.config.update(SESSION_COOKIE_SECURE=True, SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE=&quot;Lax&quot;,
+                  MAX_CONTENT_LENGTH=512 * 1024)  # 413 for oversized POSTs, before any XML parsing
+
+
+def saml_settings(tenant: str) -&gt; dict:
+    conn = CONNECTIONS[tenant]
+    base = f&quot;https://{SP_HOST}/saml/{tenant}&quot;
+    return {
+        &quot;strict&quot;: True,  # never False in production
+        &quot;debug&quot;: False,
+        &quot;sp&quot;: {
+            &quot;entityId&quot;: base,
+            &quot;assertionConsumerService&quot;: {&quot;url&quot;: f&quot;{base}/acs&quot;, &quot;binding&quot;: C.BINDING_HTTP_POST},
+            &quot;NameIDFormat&quot;: C.NAMEID_PERSISTENT,
+            # Only needed when signing AuthnRequests or decrypting assertions:
+            &quot;x509cert&quot;: os.environ.get(&quot;SP_SIGNING_CERT&quot;, &quot;&quot;),
+            &quot;privateKey&quot;: os.environ.get(&quot;SP_SIGNING_KEY&quot;, &quot;&quot;),
+        },
+        &quot;idp&quot;: {
+            &quot;entityId&quot;: conn[&quot;idp_entity_id&quot;],
+            &quot;singleSignOnService&quot;: {&quot;url&quot;: conn[&quot;idp_sso_url&quot;], &quot;binding&quot;: C.BINDING_HTTP_REDIRECT},
+            &quot;x509certMulti&quot;: {&quot;signing&quot;: conn[&quot;idp_signing_certs&quot;]},
+        },
+        &quot;security&quot;: {
+            &quot;authnRequestsSigned&quot;: False,  # True when the IdP app has Signed Requests on
+            &quot;wantAssertionsSigned&quot;: True,  # default False: always set it
+            &quot;wantMessagesSigned&quot;: True,  # Okta signs the Response when Response = Signed
+            &quot;wantNameId&quot;: True,
+            &quot;wantAttributeStatement&quot;: True,
+            &quot;rejectDeprecatedAlgorithm&quot;: True,  # default False in 1.16.0: rejects SHA-1
+            &quot;signatureAlgorithm&quot;: C.RSA_SHA256,
+            &quot;digestAlgorithm&quot;: C.SHA256,
+            &quot;requestedAuthnContext&quot;: False,  # let the IdP&#39;s sign-in policy decide on MFA
+        },
+    }
+
+
+def prepare_request() -&gt; dict:
+    return {
+        &quot;https&quot;: &quot;on&quot; if request.scheme == &quot;https&quot; else &quot;off&quot;,
+        &quot;http_host&quot;: request.host,
+        &quot;script_name&quot;: request.path,
+        &quot;get_data&quot;: request.args.copy(),
+        &quot;post_data&quot;: request.form.copy(),
+    }
+
+
+def safe_return_path(value: str | None) -&gt; str:
+    &quot;&quot;&quot;Allow only same-origin relative paths, so RelayState can&#39;t redirect off-site.&quot;&quot;&quot;
+    if not value or not value.startswith(&quot;/&quot;) or value.startswith(&quot;//&quot;) or &quot;\\&quot; in value:
+        return &quot;/&quot;
+    parts = urlsplit(value)
+    return value if not parts.scheme and not parts.netloc else &quot;/&quot;
+
+
+def deny(reason: str, tenant: str) -&gt; Response:
+    ref = uuid.uuid4().hex[:12]
+    log.warning(&quot;saml_login_denied tenant=%s ref=%s reason=%s&quot;, tenant, ref, reason)
+    return Response(f&quot;Sign-in failed. Contact support with reference {ref}.&quot;, status=403)
+
+
+def jit_provision(tenant: str, name_id: str, attrs: dict[str, list[str]]) -&gt; dict:
+    conn = CONNECTIONS[tenant]
+    email = (attrs.get(&quot;email&quot;) or [&quot;&quot;])[0].strip().lower()
+    domain = email.rsplit(&quot;@&quot;, 1)[-1] if &quot;@&quot; in email else &quot;&quot;
+    if not name_id or domain not in conn[&quot;email_domains&quot;]:
+        raise PermissionError(&quot;missing NameID, or email outside the tenant&#39;s verified domains&quot;)
+    roles = sorted({conn[&quot;group_roles&quot;][g] for g in attrs.get(&quot;groups&quot;, []) if g in conn[&quot;group_roles&quot;]})
+    if not roles:
+        raise PermissionError(&quot;no group maps to a role&quot;)
+    user = USERS.get((tenant, name_id)) or {&quot;id&quot;: uuid.uuid4().hex}
+    user.update(
+        email=email,
+        first_name=(attrs.get(&quot;firstName&quot;) or [&quot;&quot;])[0],
+        last_name=(attrs.get(&quot;lastName&quot;) or [&quot;&quot;])[0],
+        roles=roles,
+    )
+    USERS[(tenant, name_id)] = user
+    return user
+
+
+@app.get(&quot;/saml/&lt;tenant&gt;/metadata&quot;)
+def metadata(tenant: str):
+    if tenant not in CONNECTIONS:
+        abort(404)
+    settings = OneLogin_Saml2_Settings(saml_settings(tenant), sp_validation_only=True)
+    xml = settings.get_sp_metadata()
+    errors = settings.validate_metadata(xml)
+    if errors:
+        abort(500, &quot;, &quot;.join(errors))
+    return Response(xml, mimetype=&quot;application/samlmetadata+xml&quot;)
+
+
+@app.get(&quot;/saml/&lt;tenant&gt;/login&quot;)
+def login(tenant: str):
+    if tenant not in CONNECTIONS:
+        abort(404)
+    auth = OneLogin_Saml2_Auth(prepare_request(), saml_settings(tenant))
+    state = secrets.token_urlsafe(32)
+    sso_url = auth.login(return_to=state)  # RelayState carries only the opaque state value
+    PENDING_LOGINS.put(
+        state,
+        {&quot;request_id&quot;: auth.get_last_request_id(), &quot;return_to&quot;: safe_return_path(request.args.get(&quot;next&quot;))},
+        LOGIN_TTL_SECONDS,
+    )
+    resp = redirect(sso_url)
+    # SameSite=None so the browser sends this cookie on the IdP&#39;s cross-site POST to the ACS.
+    resp.set_cookie(STATE_COOKIE, state, max_age=LOGIN_TTL_SECONDS, secure=True, httponly=True,
+                    samesite=&quot;None&quot;, path=f&quot;/saml/{tenant}&quot;)
+    return resp
+
+
+@app.post(&quot;/saml/&lt;tenant&gt;/acs&quot;)
+def acs(tenant: str):
+    conn = CONNECTIONS.get(tenant)
+    if conn is None:
+        abort(404)
+
+    relay_state = request.form.get(&quot;RelayState&quot;, &quot;&quot;)
+    cookie_state = request.cookies.get(STATE_COOKIE, &quot;&quot;)
+    pending = None
+    if relay_state and cookie_state and secrets.compare_digest(relay_state, cookie_state):
+        pending = PENDING_LOGINS.pop(relay_state)
+    if pending is None and not conn[&quot;allow_idp_initiated&quot;]:
+        return deny(&quot;no matching SP-initiated login for this browser (unsolicited, expired or reused)&quot;, tenant)
+
+    auth = OneLogin_Saml2_Auth(prepare_request(), saml_settings(tenant))
+    try:
+        auth.process_response(request_id=pending[&quot;request_id&quot;] if pending else None)
+    except Exception as exc:  # e.g. DTDForbidden for a DOCTYPE, or unparseable XML
+        return deny(f&quot;malformed response: {exc.__class__.__name__}&quot;, tenant)
+    if auth.get_errors() or not auth.is_authenticated():
+        return deny(f&quot;validation failed: {auth.get_last_error_reason()}&quot;, tenant)
+
+    # python3-saml skips the InResponseTo check when the Response has none, so enforce it here.
+    in_response_to = auth.get_last_response_in_response_to()
+    if pending and in_response_to != pending[&quot;request_id&quot;]:
+        return deny(&quot;InResponseTo missing or does not match this browser&#39;s request&quot;, tenant)
+    if not pending and in_response_to:
+        return deny(&quot;solicited response arrived without its login state&quot;, tenant)
+
+    # Replay protection: an assertion ID is accepted once, until it expires.
+    expires_at = (auth.get_last_assertion_not_on_or_after() or time.time() + 300) + C.ALLOWED_CLOCK_DRIFT
+    if not SEEN_ASSERTIONS.add_if_absent(f&quot;{tenant}:{auth.get_last_assertion_id()}&quot;, expires_at):
+        return deny(&quot;assertion replayed&quot;, tenant)
+
+    try:
+        user = jit_provision(tenant, auth.get_nameid(), auth.get_attributes())
+    except PermissionError as exc:
+        return deny(str(exc), tenant)
+
+    session.clear()  # new session on every login (no session fixation)
+    session.update(user_id=user[&quot;id&quot;], tenant=tenant, roles=user[&quot;roles&quot;],
+                   saml_session_index=auth.get_session_index())
+    log.info(&quot;saml_login_ok tenant=%s user=%s assertion=%s&quot;, tenant, user[&quot;id&quot;], auth.get_last_assertion_id())
+    target = pending[&quot;return_to&quot;] if pending else safe_return_path(relay_state)
+    resp = redirect(target)
+    resp.delete_cookie(STATE_COOKIE, path=f&quot;/saml/{tenant}&quot;)
+    return resp</code></pre>
+</details>
+<details class="show-me">
+<summary>
+Show me the TypeScript reference SP (Express + node-saml)
+</summary>
+<pre class="bash"><code>npm install @node-saml/node-saml@5.2.0 express@5 cookie-parser express-session
+npm install -D typescript tsx @types/node @types/express @types/cookie-parser @types/express-session</code></pre>
+<pre class="typescript"><code>/**
+ * Multi-tenant SAML 2.0 Service Provider with @node-saml/node-saml 5.2 and Express 5.
+ *
+ * Production notes:
+ * - Replace InMemoryCacheProvider and pendingLogins with a shared store (Redis) so every app
+ *   instance sees the same login state. The cache must implement consumeAsync and
+ *   saveIfAbsentAsync atomically (GETDEL, SET NX PX).
+ * - Load CONNECTIONS from your database and keys from a secrets manager.
+ * - Behind a TLS-terminating proxy, set app.set(&quot;trust proxy&quot;, &lt;your proxy&gt;) so secure cookies work.
+ */
+import crypto from &quot;node:crypto&quot;;
+import path from &quot;node:path&quot;;
+import express, { type Response } from &quot;express&quot;;
+import cookieParser from &quot;cookie-parser&quot;;
+import session from &quot;express-session&quot;;
+import {
+  InMemoryCacheProvider,
+  SAML,
+  ValidateInResponseTo,
+  type CacheProvider,
+  type Profile,
+} from &quot;@node-saml/node-saml&quot;;
+
+type Connection = {
+  idpEntityId: string;
+  idpSsoUrl: string;
+  idpSigningCerts: string[]; // one PEM, or two during a rotation
+  allowIdpInitiated: boolean;
+  emailDomains: Set&lt;string&gt;;
+  groupRoles: Record&lt;string, string&gt;;
+};
+type PendingLogin = { requestId: string; returnTo: string; expiresAt: number };
+
+const SP_HOST = process.env.SP_HOST ?? &quot;app.example.com&quot;;
+const STATE_COOKIE = &quot;saml_state&quot;;
+const LOGIN_TTL_MS = 10 * 60 * 1000;
+
+export const CONNECTIONS: Record&lt;string, Connection&gt; = {
+  acme: {
+    idpEntityId: &quot;http://www.okta.com/exk1a2b3c4&quot;,
+    idpSsoUrl: &quot;https://example.okta.com/app/example_app/exk1a2b3c4/sso/saml&quot;,
+    idpSigningCerts: [process.env.ACME_IDP_CERT ?? &quot;&quot;],
+    allowIdpInitiated: false,
+    emailDomains: new Set([&quot;acme.com&quot;]),
+    groupRoles: { &quot;app-admins&quot;: &quot;admin&quot;, &quot;app-users&quot;: &quot;member&quot; },
+  },
+};
+
+// One cache per IdP connection, never shared between IdPs: node-saml keeps outstanding
+// request IDs and seen assertion IDs in it.
+const caches = new Map&lt;string, CacheProvider&gt;();
+const pendingLogins = new Map&lt;string, PendingLogin&gt;();
+const users = new Map&lt;string, { id: string; email: string; roles: string[] }&gt;();
+
+function samlFor(tenant: string, requestId?: string): SAML | undefined {
+  const conn = Object.hasOwn(CONNECTIONS, tenant) ? CONNECTIONS[tenant] : undefined;
+  if (!conn) return undefined;
+  let cache = caches.get(tenant);
+  if (!cache) {
+    cache = new InMemoryCacheProvider({ keyExpirationPeriodMs: LOGIN_TTL_MS });
+    caches.set(tenant, cache);
+  }
+  const base = `https://${SP_HOST}/saml/${tenant}`;
+  return new SAML({
+    issuer: base, // SP entity ID
+    callbackUrl: `${base}/acs`, // ACS URL: must equal the response&#39;s Destination and Recipient
+    entryPoint: conn.idpSsoUrl,
+    idpIssuer: conn.idpEntityId,
+    idpCert: conn.idpSigningCerts,
+    audience: base,
+    identifierFormat: &quot;urn:oasis:names:tc:SAML:2.0:nameid-format:persistent&quot;,
+    wantAssertionsSigned: true,
+    wantAuthnResponseSigned: true, // Okta signs the Response when Response = Signed
+    signatureAlgorithm: &quot;sha256&quot;, // used when signing requests; the default is SHA-1
+    digestAlgorithm: &quot;sha256&quot;,
+    acceptedClockSkewMs: 120_000, // default 0
+    validateInResponseTo: conn.allowIdpInitiated ? ValidateInResponseTo.ifPresent : ValidateInResponseTo.always,
+    requestIdExpirationPeriodMs: LOGIN_TTL_MS,
+    rejectReplayedAssertions: true, // default false in 5.x
+    cacheProvider: cache,
+    disableRequestedAuthnContext: true, // let the IdP&#39;s sign-in policy decide on MFA
+    ...(requestId ? { generateUniqueId: () =&gt; requestId } : {}),
+  });
+}
+
+/** Allow only same-origin relative paths, so RelayState can&#39;t redirect off-site. */
+function safeReturnPath(value: unknown): string {
+  if (typeof value !== &quot;string&quot; || !value.startsWith(&quot;/&quot;) || value.startsWith(&quot;//&quot;) || value.includes(&quot;\\&quot;)) {
+    return &quot;/&quot;;
+  }
+  return value;
+}
+
+// node-saml 5.2 accepts SHA-1 signatures and documents with a DOCTYPE, so refuse both up front.
+const DEPRECATED_ALGORITHMS = [
+  &quot;http://www.w3.org/2000/09/xmldsig#rsa-sha1&quot;,
+  &quot;http://www.w3.org/2000/09/xmldsig#dsa-sha1&quot;,
+  &quot;http://www.w3.org/2000/09/xmldsig#sha1&quot;,
+];
+function precheckFailure(samlResponse: string): string | null {
+  const xml = Buffer.from(samlResponse, &quot;base64&quot;).toString(&quot;utf8&quot;);
+  if (/&lt;!DOCTYPE|&lt;!ENTITY/i.test(xml)) return &quot;DOCTYPE or ENTITY declaration&quot;;
+  if (DEPRECATED_ALGORITHMS.some((alg) =&gt; xml.includes(alg))) return &quot;SHA-1 signature or digest&quot;;
+  return null;
+}
+
+function safeEqual(a: string, b: string): boolean {
+  const x = Buffer.from(a);
+  const y = Buffer.from(b);
+  return x.length === y.length &amp;&amp; crypto.timingSafeEqual(x, y);
+}
+
+function deny(res: Response, tenant: string, reason: string) {
+  const ref = crypto.randomUUID().slice(0, 12);
+  console.warn(JSON.stringify({ event: &quot;saml_login_denied&quot;, tenant, ref, reason }));
+  return res.status(403).send(`Sign-in failed. Contact support with reference ${ref}.`);
+}
+
+function values(v: unknown): string[] {
+  if (Array.isArray(v)) return v.map(String);
+  return v === undefined || v === null ? [] : [String(v)];
+}
+
+function jitProvision(tenant: string, profile: Profile) {
+  const conn = CONNECTIONS[tenant];
+  const email = (values(profile.email)[0] ?? &quot;&quot;).trim().toLowerCase();
+  const domain = email.includes(&quot;@&quot;) ? email.split(&quot;@&quot;).pop()! : &quot;&quot;;
+  if (!profile.nameID || !conn.emailDomains.has(domain)) {
+    throw new Error(&quot;missing NameID, or email outside the tenant&#39;s verified domains&quot;);
+  }
+  const roles = [...new Set(values(profile.groups).flatMap((g) =&gt; (Object.hasOwn(conn.groupRoles, g) ? [conn.groupRoles[g]] : [])))].sort();
+  if (roles.length === 0) throw new Error(&quot;no group maps to a role&quot;);
+  const key = `${tenant}:${profile.nameID}`;
+  const user = { ...(users.get(key) ?? { id: crypto.randomUUID() }), email, roles };
+  users.set(key, user);
+  return user;
+}
+
+export const app = express();
+app.use(cookieParser());
+app.use(
+  session({
+    secret: process.env.SESSION_SECRET ?? crypto.randomBytes(32).toString(&quot;hex&quot;),
+    resave: false,
+    saveUninitialized: false,
+    cookie: { secure: true, httpOnly: true, sameSite: &quot;lax&quot;, maxAge: 8 * 60 * 60 * 1000 },
+  }),
+);
+
+app.get(&quot;/saml/:tenant/metadata&quot;, (req, res) =&gt; {
+  const saml = samlFor(req.params.tenant);
+  if (!saml) return res.sendStatus(404);
+  res.type(&quot;application/samlmetadata+xml&quot;).send(saml.generateServiceProviderMetadata(null, process.env.SP_SIGNING_CERT ?? null));
+});
+
+app.get(&quot;/saml/:tenant/login&quot;, async (req, res) =&gt; {
+  const tenant = req.params.tenant;
+  const requestId = `_${crypto.randomBytes(20).toString(&quot;hex&quot;)}`;
+  const saml = samlFor(tenant, requestId);
+  if (!saml) return res.sendStatus(404);
+  const state = crypto.randomBytes(32).toString(&quot;base64url&quot;);
+  pendingLogins.set(state, { requestId, returnTo: safeReturnPath(req.query.next), expiresAt: Date.now() + LOGIN_TTL_MS });
+  // SameSite=None so the browser sends this cookie on the IdP&#39;s cross-site POST to the ACS.
+  res.cookie(STATE_COOKIE, state, { httpOnly: true, secure: true, sameSite: &quot;none&quot;, maxAge: LOGIN_TTL_MS, path: `/saml/${tenant}` });
+  res.redirect(await saml.getAuthorizeUrlAsync(state, {})); // RelayState carries only the opaque state
+});
+
+app.post(&quot;/saml/:tenant/acs&quot;, express.urlencoded({ extended: false, limit: &quot;512kb&quot; }), async (req, res) =&gt; {
+  const tenant = req.params.tenant;
+  const saml = samlFor(tenant);
+  if (!saml) return res.sendStatus(404);
+  const conn = CONNECTIONS[tenant];
+
+  const relayState = typeof req.body?.RelayState === &quot;string&quot; ? req.body.RelayState : &quot;&quot;;
+  const cookieState = typeof req.cookies?.[STATE_COOKIE] === &quot;string&quot; ? req.cookies[STATE_COOKIE] : &quot;&quot;;
+  let pending: PendingLogin | undefined;
+  if (relayState &amp;&amp; cookieState &amp;&amp; safeEqual(relayState, cookieState)) {
+    pending = pendingLogins.get(relayState);
+    pendingLogins.delete(relayState);
+    if (pending &amp;&amp; pending.expiresAt &lt; Date.now()) pending = undefined;
+  }
+  if (!pending &amp;&amp; !conn.allowIdpInitiated) {
+    return deny(res, tenant, &quot;no matching SP-initiated login for this browser (unsolicited, expired or reused)&quot;);
+  }
+
+  const samlResponse = String(req.body?.SAMLResponse ?? &quot;&quot;);
+  const precheck = precheckFailure(samlResponse);
+  if (precheck) return deny(res, tenant, precheck);
+
+  let profile: Profile | null;
+  try {
+    ({ profile } = await saml.validatePostResponseAsync({ SAMLResponse: samlResponse }));
+  } catch (err) {
+    return deny(res, tenant, `validation failed: ${(err as Error).message}`);
+  }
+  if (!profile) return deny(res, tenant, &quot;response carried no assertion&quot;);
+  // Tie the response to this browser&#39;s own request, not just to any outstanding request.
+  if (pending &amp;&amp; profile.inResponseTo !== pending.requestId) {
+    return deny(res, tenant, &quot;InResponseTo does not match this browser&#39;s request&quot;);
+  }
+  if (!pending &amp;&amp; profile.inResponseTo) return deny(res, tenant, &quot;solicited response arrived without its login state&quot;);
+
+  let user: ReturnType&lt;typeof jitProvision&gt;;
+  try {
+    user = jitProvision(tenant, profile);
+  } catch (err) {
+    return deny(res, tenant, (err as Error).message);
+  }
+
+  req.session.regenerate((err) =&gt; {
+    if (err) return deny(res, tenant, &quot;session error&quot;);
+    Object.assign(req.session, { userId: user.id, tenant, roles: user.roles, nameID: profile.nameID, sessionIndex: profile.sessionIndex });
+    console.info(JSON.stringify({ event: &quot;saml_login_ok&quot;, tenant, user: user.id, sessionIndex: profile.sessionIndex }));
+    res.clearCookie(STATE_COOKIE, { path: `/saml/${tenant}` });
+    res.redirect(pending ? pending.returnTo : safeReturnPath(relayState));
+  });
+});
+
+if (process.argv[1] &amp;&amp; path.basename(process.argv[1]) === &quot;sp_app.ts&quot;) {
+  const port = Number(process.env.PORT ?? 3000);
+  app.listen(port, () =&gt; console.log(`SAML SP listening on ${port}`));
+}</code></pre>
+</details>
+<details class="show-me">
+<summary>
+Show me the configuration files (environment, python3-saml JSON, SP
+metadata, reverse proxy)
+</summary>
+<p><strong>Environment variables.</strong> Never commit these; load
+private keys from your secrets manager.</p>
+<pre class="bash"><code>SP_HOST=app.example.com
+ACME_IDP_CERT=&quot;-----BEGIN CERTIFICATE-----
+MIIC...
+-----END CERTIFICATE-----&quot;
+SP_SIGNING_CERT=&quot;&quot;        # only when signing AuthnRequests
+SP_SIGNING_KEY=&quot;&quot;
+FLASK_SECRET_KEY=&quot;...&quot;     # Python
+SESSION_SECRET=&quot;...&quot;       # TypeScript</code></pre>
+<p><strong>File-based python3-saml settings.</strong> Teams using the
+toolkit's file loader put the same values in <code>settings.json</code>
+and <code>advanced_settings.json</code>, in the folder passed as
+<code>custom_base_path</code>. <code>x509certMulti</code> holds the
+current and next IdP certificates during a rotation.</p>
+<pre class="json"><code>{
+  &quot;strict&quot;: true,
+  &quot;debug&quot;: false,
+  &quot;sp&quot;: {
+    &quot;entityId&quot;: &quot;https://app.example.com/saml/acme&quot;,
+    &quot;assertionConsumerService&quot;: {
+      &quot;url&quot;: &quot;https://app.example.com/saml/acme/acs&quot;,
+      &quot;binding&quot;: &quot;urn:oasis:names:tc:SAML:2.0:bindings:HTTP-POST&quot;
+    },
+    &quot;NameIDFormat&quot;: &quot;urn:oasis:names:tc:SAML:2.0:nameid-format:persistent&quot;,
+    &quot;x509cert&quot;: &quot;&quot;,
+    &quot;privateKey&quot;: &quot;&quot;
+  },
+  &quot;idp&quot;: {
+    &quot;entityId&quot;: &quot;http://www.okta.com/exk1a2b3c4&quot;,
+    &quot;singleSignOnService&quot;: {
+      &quot;url&quot;: &quot;https://example.okta.com/app/example_app/exk1a2b3c4/sso/saml&quot;,
+      &quot;binding&quot;: &quot;urn:oasis:names:tc:SAML:2.0:bindings:HTTP-Redirect&quot;
+    },
+    &quot;x509certMulti&quot;: { &quot;signing&quot;: [&quot;MIIC...current...&quot;, &quot;MIIC...next...&quot;] }
+  }
+}</code></pre>
+<pre class="json"><code>{
+  &quot;security&quot;: {
+    &quot;authnRequestsSigned&quot;: false,
+    &quot;wantAssertionsSigned&quot;: true,
+    &quot;wantMessagesSigned&quot;: true,
+    &quot;wantNameId&quot;: true,
+    &quot;wantAttributeStatement&quot;: true,
+    &quot;rejectDeprecatedAlgorithm&quot;: true,
+    &quot;signatureAlgorithm&quot;: &quot;http://www.w3.org/2001/04/xmldsig-more#rsa-sha256&quot;,
+    &quot;digestAlgorithm&quot;: &quot;http://www.w3.org/2001/04/xmlenc#sha256&quot;,
+    &quot;requestedAuthnContext&quot;: false
+  },
+  &quot;contactPerson&quot;: {
+    &quot;technical&quot;: { &quot;givenName&quot;: &quot;SP engineering&quot;, &quot;emailAddress&quot;: &quot;sso-support@example.com&quot; }
+  },
+  &quot;organization&quot;: {
+    &quot;en-US&quot;: { &quot;name&quot;: &quot;Example&quot;, &quot;displayname&quot;: &quot;Example App&quot;, &quot;url&quot;: &quot;https://app.example.com&quot; }
+  }
+}</code></pre>
+<p><strong>Generated SP metadata</strong> (the Tower's business card),
+served by the Python app at <code>/saml/acme/metadata</code>.
+python3-saml stamps <code>validUntil</code> two days ahead by default;
+that matters only to IdPs that refresh metadata from the URL, and those
+pick up the new copy on each refresh.</p>
+<pre class="xml"><code>&lt;md:EntityDescriptor xmlns:md=&quot;urn:oasis:names:tc:SAML:2.0:metadata&quot;
+    validUntil=&quot;2026-12-11T19:57:06Z&quot; cacheDuration=&quot;PT604800S&quot;
+    entityID=&quot;https://app.example.com/saml/acme&quot;&gt;
+  &lt;md:SPSSODescriptor AuthnRequestsSigned=&quot;false&quot; WantAssertionsSigned=&quot;true&quot;
+      protocolSupportEnumeration=&quot;urn:oasis:names:tc:SAML:2.0:protocol&quot;&gt;
+    &lt;md:NameIDFormat&gt;urn:oasis:names:tc:SAML:2.0:nameid-format:persistent&lt;/md:NameIDFormat&gt;
+    &lt;md:AssertionConsumerService Binding=&quot;urn:oasis:names:tc:SAML:2.0:bindings:HTTP-POST&quot;
+        Location=&quot;https://app.example.com/saml/acme/acs&quot; index=&quot;1&quot;/&gt;
+  &lt;/md:SPSSODescriptor&gt;
+&lt;/md:EntityDescriptor&gt;</code></pre>
+<p><strong>Reverse proxy.</strong> The ACS URL the app works out must
+equal the URL the IdP posts to, so the proxy must pass along the
+original host and scheme. In Flask, wrap the app with
+<code>ProxyFix(app.wsgi_app, x_proto=1, x_host=1)</code> from
+<code>werkzeug.middleware.proxy_fix</code>. In Express, call
+<code>app.set("trust proxy", 1)</code>, matching the number of proxies
+in front of the app.</p>
+<pre class="nginx"><code>location /saml/ {
+    proxy_pass           http://app_upstream;
+    proxy_set_header     Host              $host;
+    proxy_set_header     X-Forwarded-Proto $scheme;
+    proxy_set_header     X-Forwarded-For   $proxy_add_x_forwarded_for;
+    client_max_body_size 1m;   # room for assertions with large group lists
+}</code></pre>
+</details>
+<details class="hero-check">
+<summary>
+Hero check: your Express app passed every test on your laptop, then
+fails most of its logins on three servers. Why?
+</summary>
+<p>The login state and node-saml's cache live in each server's memory. A
+login that starts on server 1 and returns to server 2 finds no ticket
+stub. Move both into a shared store such as Redis, with one cache per
+IdP connection.</p>
+</details>
+<p class="sources">
+Sources: python3-saml, <span class="citation"
+data-cites="node-saml/node-saml">@node-saml/node-saml</span>
+</p>
+<h2 id="runbook-b">Runbook B: Certificate rotation</h2>
+<p>Nick Fury's seal has an expiry date. Before it runs out, S.H.I.E.L.D.
+makes a new seal, and the Tower has to learn what it looks like before
+Fury starts using it. Get the order wrong and every hero is locked out
+at once.</p>
+<p>In developer terms: the IdP signs letters with a private key it never
+shares. The certificate is the public half plus an expiry date; the SP
+keeps a copy to check signatures. Rotating means the SP trusts the old
+and new certificates together for a while, so no login fails during the
+switch.</p>
+<ul>
+<li><strong>Triggers:</strong> an expiry warning, a suspected stolen key
+(<a href="#b4">B4</a>), moving off SHA-1, or switching IdPs.</li>
+<li><strong>Before you start:</strong> the SP can hold two trusted IdP
+certificates per connection (<a href="#a4">A4</a>), and certificate
+monitoring is running (<a href="#b5">B5</a>).</li>
+<li><strong>Done when:</strong> logins work with the new certificate,
+the old one is removed from the SP, and monitoring shows the new expiry
+date.</li>
+</ul>
+<div class="callout tip">
+<p><strong>Hero tip:</strong> start at least 30 days before expiry. Okta
+never rotates a custom SAML app's signing certificate on its own; it
+warns admins in the Admin Console Tasks list and by email 60 days before
+expiry.</p>
+</div>
+<div class="callout villain">
+<p><strong>Villain alert:</strong> don't count on an expired certificate
+breaking loudly, or on it being harmless. Both reference SPs accepted a
+letter signed with an expired IdP certificate in testing, while other
+apps reject one outright.</p>
+</div>
+<p>Until step B1.7, undoing the change is easy: reactivate the old
+certificate in Okta and logins keep working.</p>
+<h3 id="b1">B1. Rotate the IdP signing certificate (Okta) <span
+class="tag tag-ok">Both</span></h3>
+<ol type="1">
+<li><span class="tag tag-warn">IdP</span> On the app's <strong>Sign
+On</strong> tab, under <strong>SAML Signing Certificates</strong>, click
+<strong>Generate new certificate</strong>. The new certificate starts
+out inactive.</li>
+<li><span class="tag tag-warn">IdP</span> From the new certificate's
+<strong>Actions</strong> menu, download it or view its IdP metadata.
+Send the certificate and its SHA-256 fingerprint to the SP team.</li>
+<li><span class="tag tag-info">SP</span> Confirm the fingerprint over a
+second channel, such as a call with a contact you already know. If
+Doctor Doom swapped the certificate in transit, he could sign letters
+for this tenant.</li>
+<li><span class="tag tag-info">SP</span> Add the new certificate as a
+second trusted certificate (<code>x509certMulti.signing</code> in
+python3-saml, the <code>idpCert</code> array in node-saml) and deploy.
+Run test T1: logins still work with the old one.</li>
+<li><span class="tag tag-warn">IdP</span> In the agreed change window,
+choose <strong>Actions &gt; Activate</strong> on the new certificate.
+Give it a few minutes to take effect; Okta's Office 365 guide says to
+wait five.</li>
+<li><span class="tag tag-ok">Both</span> Run T1 again. In SAML-tracer,
+check that the X509Certificate in the response matches the new
+certificate.</li>
+<li><span class="tag tag-info">SP</span> After seven days without
+errors, remove the old certificate from the SP.</li>
+<li><span class="tag tag-warn">IdP</span> Delete the old certificate
+once the SP confirms step 7, and only if no other app uses it. Inactive
+certificates are shared across the whole Okta org.</li>
+</ol>
+<p><strong>Rollback:</strong> reactivate the old certificate in Okta.
+The SP still trusts it until step 7.</p>
+<details class="show-me">
+<summary>
+Show me the same rotation through the Okta API
+</summary>
+<p>Generating a key never activates it; pointing the app's
+<code>credentials.signing.kid</code> at it does.</p>
+<pre class="bash"><code>OKTA=&quot;https://{okta_domain}&quot;; APP_ID=&quot;{app_id}&quot;
+AUTH=&quot;Authorization: SSWS $OKTA_API_TOKEN&quot;   # an API token with app admin rights; keep it out of shell history
+
+# Step 1: generate a new signing key (inactive) and note its kid
+curl -sS -X POST -H &quot;$AUTH&quot; -H &quot;Accept: application/json&quot; \
+  &quot;$OKTA/api/v1/apps/$APP_ID/credentials/keys/generate?validityYears=2&quot; | jq &#39;{kid, expiresAt, &quot;x5t#S256&quot;}&#39;
+
+# Step 2: preview the IdP metadata the app will publish with the new key
+curl -sS -H &quot;$AUTH&quot; -H &quot;Accept: application/xml&quot; \
+  &quot;$OKTA/api/v1/apps/$APP_ID/sso/saml/metadata?kid=$NEW_KID&quot; -o idp-metadata-next.xml
+
+# Step 5: activate by pointing the app&#39;s signing credential at the new key
+APP_NAME=$(curl -sS -H &quot;$AUTH&quot; &quot;$OKTA/api/v1/apps/$APP_ID&quot; | jq -r .name)
+curl -sS -X PUT -H &quot;$AUTH&quot; -H &quot;Content-Type: application/json&quot; \
+  -d &quot;{\&quot;name\&quot;: \&quot;$APP_NAME\&quot;, \&quot;signOnMode\&quot;: \&quot;SAML_2_0\&quot;, \&quot;credentials\&quot;: {\&quot;signing\&quot;: {\&quot;kid\&quot;: \&quot;$NEW_KID\&quot;}}}&quot; \
+  &quot;$OKTA/api/v1/apps/$APP_ID&quot;</code></pre>
+<p>With Terraform, changing <code>key_name</code> on
+<code>okta_app_saml</code> creates a new key for the app. Test in a
+sandbox whether that also activates it in the same apply; if it does,
+use the console or API steps above so the SP can trust the new
+certificate first.</p>
+</details>
+<h3 id="b2">B2. Rotate the SP request-signing certificate <span
+class="tag tag-ok">Both</span></h3>
+<p>This is the Tower's own seal, used only if the Tower signs its ticket
+requests. Okta's Signature Certificate field holds one certificate, so
+the SP's new key and Okta's copy must change in the same change window.
+Requests signed in between fail.</p>
+<ol type="1">
+<li><span class="tag tag-info">SP</span> Generate a new key pair (<a
+href="#a2">A2</a>) and stage it in your secrets manager.</li>
+<li><span class="tag tag-info">SP</span> Publish the new certificate
+next to the old one in SP metadata: <code>x509certNew</code> in
+python3-saml, or pass both to
+<code>generateServiceProviderMetadata</code> in node-saml.</li>
+<li><span class="tag tag-ok">Both</span> At a quiet time, switch the SP
+to the new key and upload the new Signature Certificate in Okta, minutes
+apart.</li>
+<li><span class="tag tag-ok">Both</span> Run T1.</li>
+</ol>
+<p><strong>Rollback:</strong> switch both back to the old
+certificate.</p>
+<h3 id="b3">B3. Rotate the SP encryption certificate <span
+class="tag tag-ok">Both</span></h3>
+<p>This is the lock on the Tower's mailbox, used only if letters arrive
+encrypted.</p>
+<ol type="1">
+<li><span class="tag tag-info">SP</span> Generate a new key pair.</li>
+<li><span class="tag tag-info">SP</span> Make the ACS able to decrypt
+with either key. python3-saml and node-saml each take one decryption
+key, so retry with the second key in your own code, or accept a gap of a
+few minutes.</li>
+<li><span class="tag tag-warn">IdP</span> Upload the new Encryption
+Certificate in the Okta app's advanced settings.</li>
+<li><span class="tag tag-ok">Both</span> Run T1.</li>
+<li><span class="tag tag-info">SP</span> Retire the old key once the
+longest letter lifetime plus clock skew has passed. An encrypted letter
+is useless after it expires.</li>
+</ol>
+<h3 id="b4">B4. Emergency rotation: someone stole the seal <span
+class="tag tag-ok">Both</span></h3>
+<p>If Doctor Doom gets Fury's private key, he can seal a letter for any
+hero. Security people call this Golden SAML. Speed matters more than
+uptime here.</p>
+<ol type="1">
+<li><span class="tag tag-warn">IdP</span> Generate and activate a new
+certificate immediately.</li>
+<li><span class="tag tag-info">SP</span> Remove the old certificate
+right away, even though logins fail until step 1 is done.</li>
+<li><span class="tag tag-info">SP</span> End every SP session created
+since the earliest time the key could have leaked.</li>
+<li><span class="tag tag-ok">Both</span> Hunt for forged logins: any SP
+login with no matching IdP sign-in for the same user and time is suspect
+(see <a href="#monitoring">Monitoring</a>).</li>
+<li><span class="tag tag-info">SP</span> If an SP encryption key leaked,
+treat letters captured during its lifetime as exposed.</li>
+</ol>
+<div class="callout compliance">
+<p><strong>Compliance check:</strong> a stolen signing key is a security
+incident. Bring in your security team and your privacy team, who decide
+whether anyone must be notified.</p>
+</div>
+<h3 id="b5">B5. Watch the expiry dates <span
+class="tag tag-info">SP</span></h3>
+<p>Check every IdP signing certificate and every SP certificate daily,
+and alert at 60, 30, 14 and 7 days. The script below reads IdP metadata
+URLs or PEM files, and refuses metadata URLs that aren't HTTPS. It was
+tested on 2026-12-10 against a valid, an expiring and an expired
+certificate, an unreachable URL, and a non-HTTPS URL.</p>
+<details class="show-me">
+<summary>
+Show me the certificate expiry monitor (check_saml_certs.py) and its
+schedule
+</summary>
+<pre class="python"><code>#!/usr/bin/env python3
+&quot;&quot;&quot;Report days until expiry for every certificate in SAML metadata or PEM files.
+
+Usage:   python3 check_saml_certs.py connections.json [--warn-days 30]
+Config:  [{&quot;name&quot;: &quot;acme-okta&quot;, &quot;metadata_url&quot;: &quot;https://example.okta.com/app/exk1a2b3c4/sso/saml/metadata&quot;},
+          {&quot;name&quot;: &quot;sp-signing&quot;, &quot;pem_file&quot;: &quot;/etc/saml/sp-signing.crt&quot;}]
+Exit:    0 all fine, 1 a certificate expires within --warn-days, 2 a source could not be read.
+Needs:   pip install cryptography
+&quot;&quot;&quot;
+import argparse
+import base64
+import datetime as dt
+import json
+import re
+import sys
+import urllib.request
+
+from cryptography import x509
+from cryptography.hazmat.primitives import hashes
+
+CERT_RE = re.compile(r&quot;&lt;(?:\w+:)?X509Certificate&gt;\s*([A-Za-z0-9+/=\s]+?)\s*&lt;/(?:\w+:)?X509Certificate&gt;&quot;)
+
+
+def certs_from_source(src: dict) -&gt; list[x509.Certificate]:
+    if &quot;pem_file&quot; in src:
+        with open(src[&quot;pem_file&quot;], &quot;rb&quot;) as f:
+            return x509.load_pem_x509_certificates(f.read())
+    if &quot;metadata_file&quot; in src:
+        with open(src[&quot;metadata_file&quot;], encoding=&quot;utf-8&quot;) as f:
+            xml = f.read()
+    else:
+        url = src[&quot;metadata_url&quot;]
+        if not url.lower().startswith(&quot;https://&quot;):  # refuse http://, file:// and other schemes
+            raise ValueError(f&quot;metadata_url must use https: {url}&quot;)
+        with urllib.request.urlopen(url, timeout=15) as r:
+            xml = r.read().decode(&quot;utf-8&quot;)
+    # Regex instead of an XML parser: we only need the base64 blobs, and it avoids entity tricks.
+    blobs = {re.sub(r&quot;\s+&quot;, &quot;&quot;, b) for b in CERT_RE.findall(xml)}
+    return [x509.load_der_x509_certificate(base64.b64decode(b)) for b in sorted(blobs)]
+
+
+def main() -&gt; int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument(&quot;config&quot;)
+    ap.add_argument(&quot;--warn-days&quot;, type=int, default=30)
+    args = ap.parse_args()
+    now = dt.datetime.now(dt.timezone.utc)
+    status = 0
+    with open(args.config, encoding=&quot;utf-8&quot;) as f:
+        sources = json.load(f)
+    for src in sources:
+        try:
+            certs = certs_from_source(src)
+        except Exception as exc:  # report and keep checking the rest
+            print(f&quot;ERROR  {src[&#39;name&#39;]}: {exc}&quot;)
+            status = max(status, 2)
+            continue
+        for cert in certs:
+            days = (cert.not_valid_after_utc - now).days
+            fp = cert.fingerprint(hashes.SHA256()).hex(&quot;:&quot;).upper()
+            flag = &quot;EXPIRED&quot; if days &lt; 0 else &quot;WARN&quot; if days &lt; args.warn_days else &quot;OK&quot;
+            if flag != &quot;OK&quot;:
+                status = max(status, 1)
+            print(f&quot;{flag:7} {src[&#39;name&#39;]}: {days} days left, expires {cert.not_valid_after_utc:%Y-%m-%d}, &quot;
+                  f&quot;subject {cert.subject.rfc4514_string()}, sha256 {fp[:23]}...&quot;)
+    return status
+
+
+if __name__ == &quot;__main__&quot;:
+    sys.exit(main())</code></pre>
+<pre class="bash"><code># crontab: 07:15 UTC daily; page the on-call engineer on a non-zero exit
+15 7 * * * /usr/bin/python3 /opt/saml/check_saml_certs.py /opt/saml/connections.json --warn-days 30 || /opt/saml/notify-oncall.sh &quot;SAML certificate check failed&quot;</code></pre>
+</details>
+<details class="hero-check">
+<summary>
+Hero check: S.H.I.E.L.D. activates the new seal on Monday, and the Tower
+adds it on Wednesday. What happens on Tuesday?
+</summary>
+<p>Every login fails. On Tuesday S.H.I.E.L.D. signs with a seal the
+Tower doesn't recognize yet. The SP must trust the new certificate first
+(B1 step 4), and only then does the IdP activate it (B1 step 5).</p>
+</details>
+<p class="sources">
+Sources: Okta: rotating custom SAML app certificates, Okta: manage
+signing certificates, Okta: generate a new key credential, Okta: share
+application key credentials, Okta: Office 365 certificate rotation, Okta
+Support: preview SAML metadata by kid, Terraform okta_app_saml
+</p>
+<h2 id="runbook-c">Runbook C: Troubleshooting and incident response</h2>
+<p>Peter can't get into the Tower. Before you change any setting, find
+out where his trip broke: did S.H.I.E.L.D. turn him away, did the letter
+get lost on the way, or did the Tower's front desk reject it? One login
+captured with SAML-tracer, plus both sides' logs, usually points to a
+single mismatched value.</p>
+<ul>
+<li><strong>Triggers:</strong> a user report, a spike in
+<code>saml_login_denied</code> log events, an IdP status incident, or a
+failed automated test login.</li>
+<li><strong>Golden rule:</strong> never turn off signature checks,
+strict mode or audience checks to get people in. That turns an outage
+into a break-in.</li>
+</ul>
+<figure class="flow-figure" aria-label="Decision tree for finding the failing hop">
+<ol class="decision">
+<li><b>Did Okta show an error page?</b><span class="yes">Yes: the IdP hop. Check assignment, the sign-on policy and "Bad SAML request" in <a href="#c2">C2</a>.</span><span class="no">No: keep going.</span></li>
+<li><b>Did the browser POST a SAMLResponse to the ACS?</b><span class="yes">No: the browser or proxy hop. Look for redirect loops, blocked cookies (<a href="#c4">C4</a>) and proxy size limits.</span><span class="no">Yes: keep going.</span></li>
+<li><b>Did the app show an error?</b><span class="yes">Yes: the SP hop. Find the <code>saml_login_denied</code> line by its reference number and look up the reason in <a href="#c2">C2</a>.</span></li>
+</ol>
+</figure>
+<p>Answer the three questions from one SAML-tracer capture: an Okta
+error page, a missing POST to the ACS, or an app error page each point
+to one hop.</p>
+<h3 id="c1">C1. The first 15 minutes <span
+class="tag tag-ok">Both</span></h3>
+<ol type="1">
+<li><strong>How many heroes are locked out?</strong> One user, one
+company, or everyone? Check the login success rate per connection (<a
+href="#monitoring">Monitoring</a>). Everyone failing at once points at
+the SP; one company points at that company's IdP setup.</li>
+<li><strong>What changed?</strong> Look for SP deploys, edits to the
+Okta app (filter the Okta System Log on the app), certificate
+activations, and the IdP vendor's status page.</li>
+<li><strong>Reproduce it.</strong> Open a private window with
+SAML-tracer (or the SAML tab of SAML Chrome Panel) running, sign in with
+a test account, and export the trace.</li>
+<li><strong>Read both logs.</strong> On the SP, find the
+<code>saml_login_denied</code> event with the reference number the user
+saw. In Okta, search the System Log for the user:
+<code>user.authentication.sso</code> (sign-in to the app),
+<code>policy.evaluate_sign_on</code> and
+<code>application.policy.sign_on.deny_access</code>.</li>
+<li><strong>Find the hop</strong> with the decision tree above, then
+look up the message in <a href="#c2">C2</a>.</li>
+<li><strong>Open an incident</strong> if a whole company or more is
+affected (<a href="#c5">C5</a>), and tell your support team.</li>
+</ol>
+<h3 id="c2">C2. Error catalog</h3>
+<p>Quoted messages are the exact text that python3-saml 1.16 (py) and
+node-saml 5.2 (node) produce, or the reasons the reference SPs log.</p>
+<div class="table-wrap"><table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>What you see</th>
+<th>Where</th>
+<th>What it usually means</th>
+<th>How to fix it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Okta says the user isn't assigned to the app</td>
+<td>IdP</td>
+<td>The user or their group isn't assigned</td>
+<td>Assign the group (<a href="#a3">A3</a>, step 11)</td>
+</tr>
+<tr>
+<td>Okta denies access after sign-in;
+<code>application.policy.sign_on.deny_access</code> in the System
+Log</td>
+<td>IdP</td>
+<td>The app's sign-in policy blocked it (network zone, device, MFA)</td>
+<td>Check which rule matched in the event, then fix the policy or the
+user's setup</td>
+</tr>
+<tr>
+<td>Okta 400: "Bad SAML request"</td>
+<td>IdP</td>
+<td>The ticket request is malformed, went to the wrong SSO URL, or is
+unsigned while Signed Requests is on</td>
+<td>Decode the request (<a href="#toolbelt">Toolbelt</a>) and compare
+its Destination and ACS URL with the Okta app</td>
+</tr>
+<tr>
+<td>Okta error when the request asks for a NameID format the app doesn't
+send</td>
+<td>IdP</td>
+<td>NameIDPolicy in the request doesn't match Okta's Name ID format</td>
+<td>Make the SP ask for the format Okta sends, or change Okta's
+setting</td>
+</tr>
+<tr>
+<td>Redirect loop between the app and Okta</td>
+<td>Browser</td>
+<td>ACS URL mismatch, or the app's session cookie never sticks (a Secure
+cookie behind a proxy that reports HTTP)</td>
+<td>Compare Destination with the ACS URL; check Set-Cookie on the ACS
+response; set trusted proxy headers</td>
+</tr>
+<tr>
+<td>py: "Signature validation failed. SAML Response rejected"; node:
+"Invalid document signature" or "Invalid signature"</td>
+<td>SP</td>
+<td>The seal doesn't match: the IdP certificate changed, was pasted
+wrong, or a proxy altered the XML</td>
+<td>Compare the X509Certificate in the response with your trusted
+fingerprint; verify offline (<a href="#c3">C3</a>); run <a
+href="#runbook-b">Runbook B</a> if it rotated</td>
+</tr>
+<tr>
+<td>py: "The Assertion of the Response is not signed and the SP require
+it"</td>
+<td>SP</td>
+<td>The IdP seals only the envelope, not the letter</td>
+<td>In Okta, set Assertion Signature to Signed</td>
+</tr>
+<tr>
+<td>py: "No Signature found. SAML Response rejected"</td>
+<td>SP</td>
+<td>Nothing is sealed</td>
+<td>In Okta, sign both Response and Assertion</td>
+</tr>
+<tr>
+<td>py: "Deprecated signature algorithm found:
+http://www.w3.org/2000/09/xmldsig#rsa-sha1"; TS reference SP: "SHA-1
+signature or digest"</td>
+<td>SP</td>
+<td>The IdP uses the old SHA-1 seal</td>
+<td>In Okta, set RSA-SHA256 and SHA256</td>
+</tr>
+<tr>
+<td>py: "... is not a valid audience for this Response"; node: "SAML
+assertion audience mismatch. Expected: ... Received: ..."</td>
+<td>SP</td>
+<td>Wrong address on the envelope: Okta's Audience URI differs from the
+SP entity ID (trailing slash, http vs https, wrong tenant)</td>
+<td>Make Okta's Audience URI match exactly</td>
+</tr>
+<tr>
+<td>py: "Invalid issuer in the Assertion/Response (expected ..., got
+...)"; node: "Unknown SAML issuer. Expected: ..."</td>
+<td>SP</td>
+<td>The connection points at another Okta app or org (preview vs
+production)</td>
+<td>Reload the IdP metadata for the right app</td>
+</tr>
+<tr>
+<td>py: "The response was received at ... instead of ..."</td>
+<td>SP</td>
+<td>Destination doesn't match the URL the SP worked out, often http vs
+https behind a proxy</td>
+<td>Fix proxy headers, or Okta's Single sign-on URL</td>
+</tr>
+<tr>
+<td>py: "Could not validate timestamp: expired. Check system clock.";
+node: "No valid subject confirmation found among those available in the
+SAML assertion" or "SAML assertion expired: clocks skewed too much"</td>
+<td>SP</td>
+<td>The letter is past its "void after" time: clock drift, a stale tab,
+the back button, or a replayed old response</td>
+<td>Check NTP on SP servers (<a href="#c3">C3</a>); have the user start
+again from the app</td>
+</tr>
+<tr>
+<td>py: "The InResponseTo of the Response: ..., does not match the ID of
+the AuthNRequest sent by the SP: ..."; node: "InResponseTo is not
+valid"</td>
+<td>SP</td>
+<td>The ticket stub doesn't match: login started in another tab, login
+state lost between servers, or the request expired</td>
+<td>Use a shared state store; check the login timeout; start from one
+tab</td>
+</tr>
+<tr>
+<td>Reference SPs: "no matching SP-initiated login for this
+browser"</td>
+<td>SP</td>
+<td>The user started from an Okta tile while IdP-initiated logins are
+off; the state cookie was blocked (<a href="#c4">C4</a>); the login took
+over 10 minutes; www vs bare domain</td>
+<td>Add a Bookmark App (<a href="#a3">A3</a>, step 12); fix cookie
+settings; use one hostname</td>
+</tr>
+<tr>
+<td>py: "SAML Response must contain 1 assertion"; node: "Invalid
+signature: multiple assertions"</td>
+<td>SP</td>
+<td>Possibly Mystique: a signature-wrapping attempt, or an unusual IdP
+setup</td>
+<td>Treat it as a security event unless the IdP explains it</td>
+</tr>
+<tr>
+<td>Reference SPs: "assertion replayed"; node: "The assertion ... has
+already been received"</td>
+<td>SP</td>
+<td>The back button or a refresh re-sent the form, or Loki is replaying
+it</td>
+<td>Normal once; investigate repeats, especially from another IP
+address</td>
+</tr>
+<tr>
+<td>Reference SPs: "missing NameID, or email outside the tenant's
+verified domains"</td>
+<td>SP</td>
+<td>The email attribute is missing or misnamed, or the user's domain
+isn't verified for the tenant</td>
+<td>Preview the assertion in Okta; fix the attribute statement or verify
+the domain</td>
+</tr>
+<tr>
+<td>Reference SPs: "no group maps to a role"</td>
+<td>SP</td>
+<td>The group filter doesn't match, or the user isn't in an
+<code>app-</code> group</td>
+<td>Preview the assertion in Okta; fix the filter or group
+membership</td>
+</tr>
+<tr>
+<td>HTTP 413 or 431 from a proxy, or a cut-off POST</td>
+<td>Proxy</td>
+<td>A huge group list in the letter, or a very long redirect URL</td>
+<td>Narrow the group filter; raise proxy limits</td>
+</tr>
+<tr>
+<td>The user lands in a new, empty account</td>
+<td>SP</td>
+<td>The NameID changed (username format changed, or email used as the
+key)</td>
+<td>Restore the old NameID mapping; merge accounts by admin action; key
+on an immutable ID</td>
+</tr>
+<tr>
+<td>Works in Chrome, fails in Safari or an embedded browser</td>
+<td>Browser</td>
+<td>Cookie rules block the state cookie on the cross-site POST (<a
+href="#c4">C4</a>)</td>
+<td>Apply the C4 fix</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="c3">C3. Diagnostic commands</h3>
+<details class="show-me">
+<summary>
+Show me the commands: verify a signature offline, compare certificates,
+check clocks
+</summary>
+<pre class="bash"><code># Save the raw SAMLResponse from SAML-tracer or DevTools without reformatting it.
+# Pretty-printing changes whitespace and breaks the signature.
+printf &#39;%s&#39; &quot;$SAML_RESPONSE&quot; | base64 --decode &gt; response.xml
+
+# Verify the Response signature against the certificate you trust (xmlsec1 1.2.x syntax)
+xmlsec1 --verify --pubkey-cert-pem idp-signing.pem \
+  --id-attr:ID urn:oasis:names:tc:SAML:2.0:protocol:Response \
+  --id-attr:ID urn:oasis:names:tc:SAML:2.0:assertion:Assertion response.xml
+
+# Verify the Assertion&#39;s own signature
+xmlsec1 --verify --pubkey-cert-pem idp-signing.pem \
+  --id-attr:ID urn:oasis:names:tc:SAML:2.0:assertion:Assertion \
+  --node-xpath &quot;//*[local-name()=&#39;Assertion&#39;]/*[local-name()=&#39;Signature&#39;]&quot; response.xml
+
+# Compare the certificate inside the response with the one you trust
+xmllint --xpath &quot;string((//*[local-name()=&#39;X509Certificate&#39;])[1])&quot; response.xml \
+  | tr -d &#39; \n\r&#39; | base64 --decode | openssl x509 -inform der -noout -fingerprint -sha256
+openssl x509 -in idp-signing.pem -noout -fingerprint -sha256
+
+# Clock checks on an SP server, then compare with the IdP&#39;s clock
+timedatectl status | grep -iE &#39;synchronized|ntp&#39;
+chronyc tracking | grep -E &#39;System time|Leap status&#39;
+date -u; curl -sI &quot;https://{okta_domain}&quot; | grep -i &#39;^date:&#39;</code></pre>
+</details>
+<div class="callout villain">
+<p><strong>Villain alert:</strong> a passing <code>xmlsec1</code> check
+proves the seal is real, not that the app read the sealed part.
+Mystique's signature-wrapping trick passes this check, which is why <a
+href="#runbook-d">Runbook D</a> also requires exactly one assertion per
+response.</p>
+</div>
+<h3 id="c4">C4. Cookies and the cross-site POST</h3>
+<p>When Peter's browser delivers the letter, it's carrying a form from
+S.H.I.E.L.D.'s website to the Tower's website: a cross-site POST.
+Browsers are strict about which cookies ride along on that trip.</p>
+<ul>
+<li>Browsers don't send <code>SameSite=Lax</code> or <code>Strict</code>
+cookies on a cross-site POST, and Chrome treats a cookie with no
+SameSite setting as Lax.</li>
+<li>So any cookie the ACS must read, such as the login-state cookie,
+needs <code>SameSite=None; Secure</code>.</li>
+<li>The session cookie the ACS sets can stay <code>SameSite=Lax</code>,
+because the browser sends it on the redirect that follows.</li>
+<li>Chrome's "Lax + POST" exception sends a cookie with no SameSite
+setting on a top-level cross-site POST if it is at most 2 minutes old.
+Logins that work when fast and fail after a slow MFA step point
+here.</li>
+<li>Safari's tracking prevention has been reported to drop cookies on
+the return from the IdP from time to time, even with
+<code>SameSite=None</code>. If Safari users fail with "no matching
+SP-initiated login", move the browser check to a same-site stop: the ACS
+validates the letter, stores the result under a one-time ticket, and
+redirects to <code>/saml/{tenant}/finish?ticket=...</code>. That plain
+GET carries <code>SameSite=Lax</code> cookies, so <code>/finish</code>
+can compare the state cookie and create the session.</li>
+</ul>
+<details class="hero-check">
+<summary>
+Hero check: logins work for Tony, who types his MFA code fast, but fail
+for Peter, who takes 3 minutes to find his phone. Where do you look?
+</summary>
+<p>At the state cookie's SameSite setting (C4). With no SameSite
+attribute, Chrome's 2-minute "Lax + POST" exception lets Tony's quick
+login through but not Peter's slow one. Set
+<code>SameSite=None; Secure</code> on any cookie the ACS reads.</p>
+</details>
+<h3 id="c5">C5. How bad is it, and who do we tell?</h3>
+<p>Suggested targets; line them up with your own service levels and your
+support team's process.</p>
+<div class="table-wrap"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Severity</th>
+<th>What it looks like</th>
+<th>Response</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Sev1</td>
+<td>Every user at one or more production companies is locked out, or
+forged logins are suspected</td>
+<td>Page SP on-call and the IdP admin now; first customer update within
+30 minutes, then every 30 minutes</td>
+</tr>
+<tr>
+<td>Sev2</td>
+<td>Some users or one flow fail, such as IdP-initiated only</td>
+<td>Respond within 1 hour; update every 2 hours</td>
+</tr>
+<tr>
+<td>Sev3</td>
+<td>One user</td>
+<td>Next business day through the help desk</td>
+</tr>
+</tbody>
+</table></div>
+<pre class="text"><code>Subject: [Investigating] SSO sign-in issue for {tenant}
+
+Since {time} UTC, some {tenant} users cannot sign in with single sign-on.
+Users who are already signed in are not affected.
+We are working with your identity team and will update you by {time} UTC.</code></pre>
+<div class="callout compliance">
+<p><strong>Compliance check:</strong> if the incident might involve
+forged logins or exposed personal data, bring in your security and
+privacy teams right away; they decide on any notification duties.</p>
+</div>
+<h3 id="c6">C6. Roll back, or use the emergency exit</h3>
+<ul>
+<li><strong>An SP deploy caused it:</strong> roll back the deploy.</li>
+<li><strong>An IdP setting change caused it:</strong> find the change in
+the Okta System Log and put that setting back.</li>
+<li><strong>A certificate activation caused it:</strong> reactivate the
+old certificate in Okta (<a href="#b1">Runbook B, B1</a> rollback).</li>
+<li><strong>A company-wide outage with no quick fix:</strong> the app
+owner may approve turning off SSO enforcement for that company so users
+can use the fallback login. Record who approved it and when, and turn
+enforcement back on as soon as the fix lands.</li>
+<li><strong>Admins are locked out:</strong> use the vaulted break-glass
+account. Log every use and change its credential afterwards.</li>
+</ul>
+<h3 id="c7">C7. Close the incident</h3>
+<ul class="task-list">
+<li><label><input type="checkbox" />The root cause and the hop that
+failed are written down.</label></li>
+<li><label><input type="checkbox" />The A6 test that would have caught
+it is added to the automated checks.</label></li>
+<li><label><input type="checkbox" />Any temporary exception (enforcement
+off, wider clock skew) is undone.</label></li>
+<li><label><input type="checkbox" />This runbook's error catalog has the
+new symptom.</label></li>
+</ul>
+<p class="sources">
+Sources: Okta: troubleshoot with SAML Tracer, Okta: sign-in events in
+the System Log, Okta SAML field reference, Okta Community: Bad SAML
+request, Chromium: SameSite FAQ, Chromium blog: SameSite changes, Apple
+Developer Forums: Mobile Safari SAML login failures and ITP
+</p>
+<h2 id="runbook-d">Runbook D: Security hardening</h2>
+<p>Most SAML break-ins don't crack the crypto. They trick the front desk
+into checking one thing and trusting another. Use a maintained library,
+change its weak factory settings (<a href="#factory-settings">Reference
+implementation</a>), work through every item in D1, and keep the library
+patched: critical SAML library bypasses were published as recently as
+December 2026.</p>
+<ul>
+<li><strong>Triggers:</strong> a new SP, a library upgrade, the yearly
+review, or a new SAML vulnerability (<a href="#villains">D2</a>).</li>
+<li><strong>Done when:</strong> every MUST in D1 is met, the D4 tests
+pass, and dependency scanning runs on every build.</li>
+</ul>
+<h3 id="d1">D1. The front desk's checklist</h3>
+<p>The last column shows how the reference SPs handle each item.</p>
+<div class="table-wrap"><table>
+<colgroup>
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+</colgroup>
+<thead>
+<tr>
+<th>#</th>
+<th>What the SP must do</th>
+<th>Level</th>
+<th>Which villain it stops</th>
+<th>Reference SPs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Parse XML with DTDs and external entities off, reject any DOCTYPE,
+and cap the POST size</td>
+<td>MUST</td>
+<td>The Riddler's parser tricks; XML entity attacks (XXE)</td>
+<td>python3-saml raises DTDForbidden (caught); TypeScript pre-check; 512
+KB limit in both</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Require a valid signature on the Assertion (or on a Response
+containing it) from a certificate pinned for this connection</td>
+<td>MUST</td>
+<td>Forged or edited letters</td>
+<td><code>wantAssertionsSigned</code>, <code>wantMessagesSigned</code>,
+<code>idpCert</code></td>
+</tr>
+<tr>
+<td>3</td>
+<td>Never trust a certificate that arrives inside the message
+(KeyInfo)</td>
+<td>MUST</td>
+<td>Doctor Doom's homemade seal</td>
+<td>Libraries check against configured certificates only</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Read the NameID and attributes only from the signed part, and accept
+exactly one assertion</td>
+<td>MUST</td>
+<td>Mystique's signature wrapping</td>
+<td>Both rejected the wrapping test</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Reject SHA-1 and other outdated algorithms</td>
+<td>MUST</td>
+<td>Seals that can be copied</td>
+<td><code>rejectDeprecatedAlgorithm</code>; TypeScript pre-check</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Issuer equals the configured IdP entity ID</td>
+<td>MUST</td>
+<td>Letters from the wrong headquarters</td>
+<td><code>idp.entityId</code>, <code>idpIssuer</code></td>
+</tr>
+<tr>
+<td>7</td>
+<td>Audience equals this connection's SP entity ID</td>
+<td>MUST</td>
+<td>A Tower letter used at the Batcave</td>
+<td>Per-tenant entity IDs</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Destination and Recipient equal the ACS URL</td>
+<td>MUST</td>
+<td>Letters forwarded from another app</td>
+<td>Library checks</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Enforce NotBefore, NotOnOrAfter and the confirmation's NotOnOrAfter,
+with at most 2 minutes of skew</td>
+<td>MUST</td>
+<td>Kang's time games: stale letters</td>
+<td>TypeScript: 120-second skew on every check. Python: 120-second drift
+on Conditions; the confirmation's NotOnOrAfter gets none</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Match InResponseTo to the ticket stub this browser was given</td>
+<td>MUST for SP-initiated</td>
+<td>Loki's unsolicited letters and login tricks</td>
+<td>State cookie plus request ID</td>
+</tr>
+<tr>
+<td>11</td>
+<td>Remember each assertion ID until it expires and refuse repeats</td>
+<td>MUST</td>
+<td>Loki's replays</td>
+<td>Replay cache; <code>rejectReplayedAssertions</code></td>
+</tr>
+<tr>
+<td>12</td>
+<td>Require a Success status code</td>
+<td>MUST</td>
+<td>Treating an error as a login</td>
+<td>Library checks</td>
+</tr>
+<tr>
+<td>13</td>
+<td>Redirect only to same-site relative paths after login</td>
+<td>MUST</td>
+<td>The Penguin's back-door redirect</td>
+<td><code>safe_return_path</code>, <code>safeReturnPath</code></td>
+</tr>
+<tr>
+<td>14</td>
+<td>Still check the signature after decrypting an assertion</td>
+<td>MUST</td>
+<td>Unsigned letters in a locked envelope</td>
+<td>Library checks</td>
+</tr>
+<tr>
+<td>15</td>
+<td>Key accounts on (connection, NameID); never link by email alone;
+accept only the tenant's verified domains</td>
+<td>MUST</td>
+<td>Chameleon's look-alike email</td>
+<td>JIT rules in A5</td>
+</tr>
+<tr>
+<td>16</td>
+<td>New session ID at login; Secure, HttpOnly, SameSite=Lax session
+cookie; capped lifetime</td>
+<td>MUST</td>
+<td>Session theft and fixation</td>
+<td><code>session.clear()</code>, <code>regenerate</code></td>
+</tr>
+<tr>
+<td>17</td>
+<td>Fetch metadata only over HTTPS, from URLs an admin entered</td>
+<td>MUST</td>
+<td>Server-side request forgery, swapped trust</td>
+<td>Not exposed to users</td>
+</tr>
+<tr>
+<td>18</td>
+<td>Show users a generic error with a reference number; log the reason,
+never the whole assertion</td>
+<td>SHOULD</td>
+<td>Leaked details and leaked live credentials</td>
+<td><code>deny()</code></td>
+</tr>
+<tr>
+<td>19</td>
+<td>Pin library versions and scan dependencies on every build</td>
+<td>MUST</td>
+<td>Every known CVE in D2</td>
+<td><code>npm audit</code> and <code>pip-audit</code> clean on
+2026-12-09</td>
+</tr>
+<tr>
+<td>20</td>
+<td>Sign AuthnRequests when the SP has more than one ACS URL</td>
+<td>SHOULD</td>
+<td>Swapping the mail-slot address</td>
+<td>Off by default; see A1</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="villains">D2. The villain gallery</h3>
+<p>The same few tricks show up again and again across programming
+languages. Subscribe to security advisories for every SAML and
+XML-signature library you depend on.</p>
+<div class="table-wrap"><table>
+<colgroup>
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+</colgroup>
+<thead>
+<tr>
+<th>Villain</th>
+<th>Attack</th>
+<th>How it works, in plain words</th>
+<th>Recent real examples</th>
+<th>Your defense</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Mystique</td>
+<td>Signature wrapping (XSW)</td>
+<td>The seal covers one copy of the letter while the app reads a forged
+copy beside it</td>
+<td>Net::SAML2 (Perl) CVE-2026-18092, fixed in 0.86 (August 2026);
+samlify CVE-2025-47949, fixed in 2.10.0 (May 2025)</td>
+<td>D1 items 2 and 4; test with SAML Raider</td>
+</tr>
+<tr>
+<td>The Riddler</td>
+<td>Parser differential</td>
+<td>Two XML readers understand the same letter differently, so the
+checked letter and the used letter differ</td>
+<td>ruby-saml CVE-2025-25291 and CVE-2025-25292, fixed in 1.12.4 and
+1.18.0 (March 2025); Nokogiri CVE-2026-79772, fixed in 1.19.1 (August
+2026)</td>
+<td>One parser end to end; reject DOCTYPE; keep XML libraries
+patched</td>
+</tr>
+<tr>
+<td>Mysterio</td>
+<td>Tricks inside the signature itself</td>
+<td>Crafted content makes the seal check pass on an altered letter</td>
+<td>xml-crypto CVE-2025-29775 (SAMLStorm), usable through node-saml,
+fixed in xml-crypto 6.0.1, 3.2.1 and 2.1.6 (March 2025)</td>
+<td>Patched xml-crypto (node-saml 5.2.0 ships 6.4.0)</td>
+</tr>
+<tr>
+<td>Ultron</td>
+<td>Checking the seal against the wrong key</td>
+<td>The library checks a signature, just not with the IdP's pinned
+key</td>
+<td>SimpleSAMLphp saml2 CVE-2026-142239: redirect signatures checked
+against a public test key; CVSS 4.0 score 9.1; fixed in 5.0.14, 6.1.11,
+6.2.9, 6.3.5 and 7.0.0-rc6 (December 2026)</td>
+<td>D1 items 2 and 3; upgrade</td>
+</tr>
+<tr>
+<td>The Joker</td>
+<td>Comment injection in the NameID</td>
+<td>A hidden comment makes a careless reader see a shorter name, such as
+another user's</td>
+<td>Known since 2018; both reference SPs read the full NameID in
+testing</td>
+<td>D1 item 4; test D4-9</td>
+</tr>
+<tr>
+<td>Doctor Doom</td>
+<td>A stolen IdP signing key (Golden SAML, Silver SAML)</td>
+<td>Whoever holds the private key can seal a letter for any user</td>
+<td>Silver SAML (2024) targets IdPs using signing certificates generated
+outside the IdP</td>
+<td>Let the IdP generate and hold the key; spot SP logins with no
+matching IdP sign-in; <a href="#b4">B4</a></td>
+</tr>
+<tr>
+<td>Loki</td>
+<td>Replays and unsolicited letters</td>
+<td>Posts a captured letter again, or slips his own letter into
+someone's browser</td>
+<td>A common penetration-test finding</td>
+<td>D1 items 10 and 11</td>
+</tr>
+<tr>
+<td>Kang</td>
+<td>Time games</td>
+<td>Uses a letter after it should have expired</td>
+<td>A common penetration-test finding</td>
+<td>D1 item 9</td>
+</tr>
+<tr>
+<td>The Penguin</td>
+<td>Open redirect</td>
+<td>After a real login, RelayState sends the user to the attacker's
+page</td>
+<td>A common penetration-test finding</td>
+<td>D1 item 13</td>
+</tr>
+<tr>
+<td>Chameleon</td>
+<td>Account linking by email</td>
+<td>An IdP user with a matching email takes over an existing
+account</td>
+<td>Common in apps serving many companies</td>
+<td>D1 item 15</td>
+</tr>
+</tbody>
+</table></div>
+<details class="hero-check">
+<summary>
+Hero check: your app uses samlify 2.9.0. Is it affected by any villain
+above, and what do you do?
+</summary>
+<p>Yes: Mystique's signature wrapping, CVE-2025-47949, affects samlify
+before 2.10.0. Upgrade to 2.10.0 or later, run the D4 tests, and tell
+your support and security teams so they can check logs for suspicious
+logins during the exposure window.</p>
+</details>
+<h3 id="d3">D3. Okta hardening checklist</h3>
+<ul class="task-list">
+<li><label><input type="checkbox" />Response and Assertion are both
+signed with RSA-SHA256 and SHA256.</label></li>
+<li><label><input type="checkbox" />The app signs with its own
+Okta-generated certificate. Okta recommends keeping the app-only
+certificate active; don't import signing keys made
+elsewhere.</label></li>
+<li><label><input type="checkbox" />The app sign-in policy requires MFA;
+admin apps require phishing-resistant authenticators.</label></li>
+<li><label><input type="checkbox" />Access comes from group assignments,
+and the group statement sends only the app's groups.</label></li>
+<li><label><input type="checkbox" />The SAML app tile is hidden when the
+SP allows SP-initiated login only (Bookmark App pattern).</label></li>
+<li><label><input type="checkbox" />Honor Force Authentication is
+Yes.</label></li>
+<li><label><input type="checkbox" />Signed Requests is on whenever Other
+Requestable SSO URLs are used.</label></li>
+<li><label><input type="checkbox" />Any Assertion Inline Hook endpoint
+is protected like the IdP itself, because it can change what the letter
+says.</label></li>
+<li><label><input type="checkbox" />Admin roles follow least privilege,
+and changes to SAML apps and certificates alert someone (<a
+href="#monitoring">Monitoring</a>).</label></li>
+<li><label><input type="checkbox" />Certificates rotate on schedule (<a
+href="#runbook-b">Runbook B</a>).</label></li>
+</ul>
+<h3 id="d4">D4. Penetration test cases</h3>
+<p>Run these before go-live and after every SAML library upgrade. SAML
+Raider, a Burp Suite extension, automates most of the message
+tampering.</p>
+<div class="callout compliance">
+<p><strong>Compliance check:</strong> get written approval from the app
+owner and your security team before any penetration test, and test only
+systems you're authorized to test.</p>
+</div>
+<div class="table-wrap"><table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>ID</th>
+<th>Villain plays</th>
+<th>How</th>
+<th>Expected</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>D4-1</td>
+<td>Remove the seal</td>
+<td>Delete both Signature elements and re-post</td>
+<td>Rejected</td>
+</tr>
+<tr>
+<td>D4-2</td>
+<td>Doctor Doom's homemade seal</td>
+<td>Re-sign with your own certificate and put it in KeyInfo</td>
+<td>Rejected</td>
+</tr>
+<tr>
+<td>D4-3</td>
+<td>Mystique's wrapping</td>
+<td>Run SAML Raider's XSW1 to XSW8 transformations</td>
+<td>All rejected</td>
+</tr>
+<tr>
+<td>D4-4</td>
+<td>Edit the groups</td>
+<td>Change groups to <code>app-admins</code> without re-signing</td>
+<td>Rejected</td>
+</tr>
+<tr>
+<td>D4-5</td>
+<td>Loki's replay</td>
+<td>Post the same captured response twice</td>
+<td>Second one rejected</td>
+</tr>
+<tr>
+<td>D4-6</td>
+<td>Wrong address</td>
+<td>Post Stark Industries' response to Wayne Enterprises' ACS</td>
+<td>Rejected on audience</td>
+</tr>
+<tr>
+<td>D4-7</td>
+<td>Kang's stale letter</td>
+<td>Post a response after NotOnOrAfter plus skew</td>
+<td>Rejected</td>
+</tr>
+<tr>
+<td>D4-8</td>
+<td>XXE and DOCTYPE</td>
+<td>Put a DOCTYPE with an external entity in front of the response</td>
+<td>Rejected, with no outbound request and no 500</td>
+</tr>
+<tr>
+<td>D4-9</td>
+<td>The Joker's comment</td>
+<td>Insert <code>&lt;!----&gt;</code> inside a signed NameID</td>
+<td>Signature fails, or the full NameID is used</td>
+</tr>
+<tr>
+<td>D4-10</td>
+<td>Old SHA-1 seal</td>
+<td>Re-sign with RSA-SHA1</td>
+<td>Rejected</td>
+</tr>
+<tr>
+<td>D4-11</td>
+<td>The Penguin's back door</td>
+<td>Start login with <code>next=//evil.example</code></td>
+<td>Lands on <code>/</code></td>
+</tr>
+<tr>
+<td>D4-12</td>
+<td>Loki's login trick (login CSRF)</td>
+<td>Post a valid response from another browser's session</td>
+<td>Rejected when IdP-initiated is off</td>
+</tr>
+<tr>
+<td>D4-13</td>
+<td>Flood</td>
+<td>Post a 10 MB SAMLResponse</td>
+<td>413 before parsing</td>
+</tr>
+<tr>
+<td>D4-14</td>
+<td>Chameleon</td>
+<td>An IdP user whose email matches an existing password account</td>
+<td>No silent link</td>
+</tr>
+</tbody>
+</table></div>
+<p class="sources">
+Sources: OWASP SAML Security Cheat Sheet, WorkOS SAML security
+checklist, GitHub Security Lab: ruby-saml advisories, NVD
+CVE-2025-29775, Okta: manage signing certificates, Okta SAML field
+reference
+</p>
+<h2 id="monitoring">Monitoring, logging and alerting</h2>
+<p>Think of this as the Tower's security cameras. Watch four things: how
+many logins succeed per company, why the others fail, when certificates
+expire, and who changes SAML settings. Then compare the Tower's guest
+book with S.H.I.E.L.D.'s: a hero who got into the Tower without
+S.H.I.E.L.D. ever seeing them is the clearest sign of a forged
+letter.</p>
+<h3 id="log-fields">What the SP writes down for every letter it
+receives</h3>
+<div class="table-wrap"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Field</th>
+<th>Example</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>event</code></td>
+<td><code>saml_login_ok</code>, <code>saml_login_denied</code></td>
+<td>One line per ACS request</td>
+</tr>
+<tr>
+<td><code>tenant</code></td>
+<td><code>acme</code></td>
+<td>Which company's connection</td>
+</tr>
+<tr>
+<td><code>ref</code></td>
+<td><code>27b6ca0de7c9</code></td>
+<td>Shown to the user on failure, so the help desk can find the log
+line</td>
+</tr>
+<tr>
+<td><code>reason</code></td>
+<td><code>validation failed: ... is not a valid audience ...</code></td>
+<td>Denials only</td>
+</tr>
+<tr>
+<td><code>flow</code></td>
+<td><code>sp_initiated</code>, <code>idp_initiated</code></td>
+<td>Whether the login state matched</td>
+</tr>
+<tr>
+<td><code>user</code>, <code>name_id_hash</code></td>
+<td><code>9f2c...</code></td>
+<td>Hash the NameID instead of logging it raw</td>
+</tr>
+<tr>
+<td><code>assertion_id</code>, <code>session_index</code></td>
+<td><code>_a41e...</code></td>
+<td>For replay investigations</td>
+</tr>
+<tr>
+<td><code>authn_instant</code>, <code>authn_context</code></td>
+<td><code>PasswordProtectedTransport</code></td>
+<td>How the IdP signed the user in</td>
+</tr>
+<tr>
+<td><code>client_ip</code>, <code>user_agent</code></td>
+<td></td>
+<td>Replay and browser problems (<a href="#c4">C4</a>)</td>
+</tr>
+</tbody>
+</table></div>
+<div class="callout villain">
+<p><strong>Villain alert:</strong> never log the raw SAMLResponse in
+production. Until it expires it works like a key, and it carries
+personal data.</p>
+</div>
+<div class="callout compliance">
+<p><strong>Compliance check:</strong> your privacy team decides how long
+these logs are kept, who can read them, and whether IP addresses and
+hashed IDs count as personal data where you operate.</p>
+</div>
+<h3 id="alarms">Alarms worth setting</h3>
+<p>Thresholds are starting points; tune them to your traffic.</p>
+<div class="table-wrap"><table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>Signal</th>
+<th>Source</th>
+<th>Alert when</th>
+<th>Severity</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Login success rate per company</td>
+<td>SP logs</td>
+<td>Below 90% for 15 minutes with at least 20 attempts</td>
+<td>Sev2; Sev1 if near 0%</td>
+</tr>
+<tr>
+<td>Signature or issuer failures</td>
+<td>SP logs</td>
+<td>A sudden rise for one company</td>
+<td>Sev2: probably an unannounced certificate change</td>
+</tr>
+<tr>
+<td>Replay, signature-wrapping, DOCTYPE or SHA-1 denials</td>
+<td>SP logs</td>
+<td>Any at all</td>
+<td>Security review</td>
+</tr>
+<tr>
+<td>Certificate expiry</td>
+<td>B5 script</td>
+<td>60, 30, 14 and 7 days left</td>
+<td>Ticket, then page at 7 days</td>
+</tr>
+<tr>
+<td>SAML app or certificate changed</td>
+<td>Okta System Log, filtered on the app</td>
+<td>Any change outside a change window</td>
+<td>Security review</td>
+</tr>
+<tr>
+<td>Access-policy denials</td>
+<td>Okta <code>application.policy.sign_on.deny_access</code></td>
+<td>A spike for one app</td>
+<td>Sev3, or Sev2 if widespread</td>
+</tr>
+<tr>
+<td>SP login with no matching IdP sign-in</td>
+<td>SP logs joined to Okta <code>user.authentication.sso</code></td>
+<td>No IdP event for that user within 5 minutes</td>
+<td>Security incident (<a href="#b4">B4</a>)</td>
+</tr>
+<tr>
+<td>Automated test login</td>
+<td>A scheduled browser test per important connection</td>
+<td>Two failures in a row</td>
+<td>Sev2</td>
+</tr>
+</tbody>
+</table></div>
+<details class="show-me">
+<summary>
+Show me the Okta System Log queries
+</summary>
+<p>Run them in the Admin Console System Log, or through the API:</p>
+<pre class="bash"><code>OKTA=&quot;https://{okta_domain}&quot;; AUTH=&quot;Authorization: SSWS $OKTA_API_TOKEN&quot;
+
+# Sign-ins to one app since a given time
+curl -sS -G -H &quot;$AUTH&quot; &quot;$OKTA/api/v1/logs&quot; \
+  --data-urlencode &#39;since=2026-12-09T00:00:00Z&#39; \
+  --data-urlencode &#39;filter=eventType eq &quot;user.authentication.sso&quot; and target.id eq &quot;{app_id}&quot;&#39;
+
+# Access-policy denials for the app
+curl -sS -G -H &quot;$AUTH&quot; &quot;$OKTA/api/v1/logs&quot; \
+  --data-urlencode &#39;filter=eventType eq &quot;application.policy.sign_on.deny_access&quot; and target.id eq &quot;{app_id}&quot;&#39;</code></pre>
+</details>
+<details class="show-me">
+<summary>
+Show me the forged-login detector (comparing the two guest books)
+</summary>
+<p>This sketch assumes both sides' events are already in your log
+platform, with the Okta user ID on the SP side (it is the NameID if you
+followed A3).</p>
+<pre class="python"><code>from datetime import timedelta
+
+WINDOW = timedelta(minutes=5)
+
+def unmatched_sp_logins(sp_logins, okta_sso_events):
+    &quot;&quot;&quot;sp_logins: [{&#39;okta_user_id&#39;, &#39;at&#39;}]; okta_sso_events: [{&#39;actor_id&#39;, &#39;published&#39;, &#39;outcome&#39;}].&quot;&quot;&quot;
+    by_user = {}
+    for e in okta_sso_events:
+        if e[&quot;outcome&quot;] == &quot;SUCCESS&quot;:
+            by_user.setdefault(e[&quot;actor_id&quot;], []).append(e[&quot;published&quot;])
+    return [
+        login for login in sp_logins
+        if not any(abs(login[&quot;at&quot;] - t) &lt;= WINDOW for t in by_user.get(login[&quot;okta_user_id&quot;], []))
+    ]</code></pre>
+<p>Any result deserves a look. Repeated results for admins are a
+security incident (<a href="#b4">B4</a>).</p>
+</details>
+<h2 id="decommissioning">Decommissioning</h2>
+<p>When a company leaves, take away the Tower's trust first and delete
+things last, so nobody can sign in after the agreed end date.</p>
+<ol type="1">
+<li><span class="tag tag-ok">Both</span> Confirm the end date with the
+app owner, and tell users how they'll sign in afterwards.</li>
+<li><span class="tag tag-info">SP</span> Move users to their new sign-in
+method. Export the connection's audit trail for your retention
+policy.</li>
+<li><span class="tag tag-warn">IdP</span> Unassign all groups, then
+deactivate the Okta app. Keep it deactivated for 30 days in case you
+need the settings, then delete it.</li>
+<li><span class="tag tag-warn">IdP</span> Remove the Bookmark App and
+revoke the SCIM credentials the app used.</li>
+<li><span class="tag tag-info">SP</span> Switch off the connection,
+remove its IdP certificates from trust, and end every session it
+created.</li>
+<li><span class="tag tag-info">SP</span> Deactivate JIT-created accounts
+that have no other sign-in method, following your retention policy.</li>
+<li><span class="tag tag-info">SP</span> Delete SP keys used only by
+this connection, and remove them from certificate monitoring (<a
+href="#b5">B5</a>).</li>
+<li><span class="tag tag-ok">Both</span> Remove the connection from
+Terraform state, the intake records and this runbook's contact
+lists.</li>
+</ol>
+<div class="callout compliance">
+<p><strong>Compliance check:</strong> your privacy team decides what
+happens to the departing company's user data and logs, and when.</p>
+</div>
+<h2 id="quick-reference">Appendix: quick reference</h2>
+<div class="table-wrap"><table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Item</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SP entity ID</td>
+<td><code>https://{sp_host}/saml/{tenant}</code></td>
+</tr>
+<tr>
+<td>ACS URL (the mail slot)</td>
+<td><code>https://{sp_host}/saml/{tenant}/acs</code></td>
+</tr>
+<tr>
+<td>SP metadata (the business card)</td>
+<td><code>https://{sp_host}/saml/{tenant}/metadata</code></td>
+</tr>
+<tr>
+<td>SP login URL (Bookmark App target)</td>
+<td><code>https://{sp_host}/saml/{tenant}/login</code></td>
+</tr>
+<tr>
+<td>Okta IdP metadata</td>
+<td><code>https://{okta_domain}/app/{app_id}/sso/saml/metadata</code></td>
+</tr>
+<tr>
+<td>Okta default issuer</td>
+<td><code>http://www.okta.com/{external_key}</code></td>
+</tr>
+<tr>
+<td>NameID</td>
+<td>Persistent, carrying the immutable Okta user ID</td>
+</tr>
+<tr>
+<td>Algorithms</td>
+<td>RSA-SHA256 signature, SHA-256 digest</td>
+</tr>
+<tr>
+<td>Clock skew allowed</td>
+<td>120 seconds (python3-saml allows none on the subject confirmation's
+NotOnOrAfter)</td>
+</tr>
+<tr>
+<td>Login state lifetime</td>
+<td>10 minutes</td>
+</tr>
+<tr>
+<td>Largest ACS POST accepted</td>
+<td>512 KB</td>
+</tr>
+<tr>
+<td>Certificate alerts</td>
+<td>60, 30, 14 and 7 days before expiry</td>
+</tr>
+<tr>
+<td>IdP certificate overlap</td>
+<td>Trust both for at least 7 days after activation</td>
+</tr>
+<tr>
+<td>Chrome extensions</td>
+<td>SAML-tracer (first choice), SAML Chrome Panel</td>
+</tr>
+<tr>
+<td>Who to ask</td>
+<td>Support team for access and outages; privacy team for attributes,
+logs and extensions</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="companion">Appendix: companion package</h2>
+<p><code>saml-reference-sp.zip</code> holds everything used to test this
+runbook on 2026-12-09.</p>
+<div class="table-wrap"><table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>File</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>python/sp_app.py</code></td>
+<td>Python reference SP</td>
+</tr>
+<tr>
+<td><code>python/test_sp_app.py</code></td>
+<td>Python end-to-end tests (20 checks)</td>
+</tr>
+<tr>
+<td><code>node/sp_app.ts</code></td>
+<td>TypeScript reference SP</td>
+</tr>
+<tr>
+<td><code>node/test_sp_app.ts</code></td>
+<td>TypeScript end-to-end tests (21 checks)</td>
+</tr>
+<tr>
+<td><code>idp_sim.py</code>, <code>idp_cli.py</code></td>
+<td>Test-only IdP that seals letters the way Okta does</td>
+</tr>
+<tr>
+<td><code>attack_gen.py</code></td>
+<td>Builds the villains' payloads: DOCTYPE, comment injection,
+SHA-1</td>
+</tr>
+<tr>
+<td><code>check_saml_certs.py</code></td>
+<td>Certificate expiry monitor (B5)</td>
+</tr>
+<tr>
+<td><code>README.md</code></td>
+<td>How to install and run everything</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="sources">Sources</h2>
+<p><strong>Standards and guidance</strong></p>
+<ul>
+<li>OASIS SAML 2.0 Technical Overview</li>
+<li>OWASP SAML Security Cheat Sheet</li>
+<li>WorkOS: SAML security checklist for SaaS developers</li>
+</ul>
+<p><strong>Okta</strong></p>
+<ul>
+<li>Create SAML app integrations</li>
+<li>SAML field reference</li>
+<li>Configure custom claims for app integrations</li>
+<li>Define group attribute statements</li>
+<li>Bookmark App</li>
+<li>Add SCIM provisioning to app integrations</li>
+<li>Download IdP metadata and signing certificates</li>
+<li>Manage signing certificates</li>
+<li>Rotate signing certificates for custom SAML apps</li>
+<li>Generate a new key credential</li>
+<li>Share application key credentials</li>
+<li>Troubleshoot with SAML Tracer</li>
+<li>Sign-in events in the System Log</li>
+<li>Developer Forum: Okta user ID as the NameID</li>
+<li>Terraform resource okta_app_saml</li>
+</ul>
+<p><strong>Libraries and tools</strong></p>
+<ul>
+<li>python3-saml</li>
+<li><span class="citation"
+data-cites="node-saml/node-saml">@node-saml/node-saml</span></li>
+<li>SAML-tracer on the Chrome Web Store</li>
+<li>SAML Chrome Panel on the Chrome Web Store</li>
+<li>SAML-tracer source code</li>
+<li>Chrome: Manifest V2 support timeline</li>
+</ul>
+<p><strong>Vulnerabilities and attack research</strong></p>
+<ul>
+<li>GitHub Security Lab: Sign in as anyone (ruby-saml)</li>
+<li>WorkOS: SAMLStorm (xml-crypto)</li>
+<li>NVD: CVE-2025-29775</li>
+<li>NVD: CVE-2025-47949 (samlify)</li>
+<li>OSV: CVE-2026-142239 (SimpleSAMLphp saml2)</li>
+<li>OSV: CVE-2026-18092 (Net::SAML2)</li>
+<li>OSV: CVE-2026-79772 (Nokogiri)</li>
+<li>Semperis: Silver SAML</li>
+</ul>
+<p><strong>Browsers</strong></p>
+<ul>
+<li>Chromium: SameSite FAQ</li>
+<li>Chromium blog: SameSite cookie changes</li>
+<li>Apple Developer Forums: Mobile Safari SAML failures and ITP</li>
+</ul>
+
+<p class="footer">More writing at <a href="https://www.thejaredchapman.com/?read=saml-sso-runbook">thejaredchapman.com</a>.</p>
+
+</main>
+<script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
+<script defer src="/_vercel/insights/script.js"></script>
+</body>
+</html>

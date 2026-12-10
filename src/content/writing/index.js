@@ -66,6 +66,13 @@ export const publications = [
     tags: ['SAML', 'SSO', 'Security Review'],
     htmlSrc: '/saml-reference-sp-review.html',
   },
+  {
+    id: 'saml-sso-runbook',
+    title: 'SAML 2.0 SSO Runbook: A Superhero Field Guide',
+    description: 'A plain-language field guide to SAML single sign-on with Okta: connecting a new company, rotating certificates, troubleshooting broken logins, and hardening the service provider, with Python and TypeScript reference apps.',
+    tags: ['SAML', 'SSO', 'Okta', 'Runbook'],
+    htmlSrc: '/saml-sso-runbook.html',
+  },
 ]
 
 export const handouts = [

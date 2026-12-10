@@ -98,6 +98,7 @@ describe('TerminalApp — command submission', () => {
     expect(joined).toContain('?read=meet-users-where-they-are')
     expect(joined).toContain('Review: SAML Reference Service Providers')
     expect(joined).toContain('?read=saml-reference-sp-review')
+    expect(joined).toContain('?read=saml-sso-runbook')
   })
 
   it('certs command lists the 12 Anthropic certifications and the SAML course', async () => {
