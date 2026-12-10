@@ -233,6 +233,8 @@ function processCommand(input) {
         { text: '      thejaredchapman.com/?read=vibe-coding-to-agentic-engineering', type: 'link' },
         { text: '  [7] Review: SAML Reference Service Providers', type: 'accent' },
         { text: '      thejaredchapman.com/?read=saml-reference-sp-review', type: 'link' },
+        { text: '  [8] SAML 2.0 SSO Runbook: A Superhero Field Guide', type: 'accent' },
+        { text: '      thejaredchapman.com/?read=saml-sso-runbook', type: 'link' },
       ]
 
     case 'certs':
