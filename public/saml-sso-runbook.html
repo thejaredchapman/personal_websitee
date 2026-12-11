@@ -4,18 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SAML 2.0 SSO Runbook: A Superhero Field Guide</title>
-<meta name="description" content="A plain-language field guide to SAML 2.0 single sign-on with Okta: connecting a new company, rotating certificates, troubleshooting broken logins, and hardening the service provider.">
+<meta name="description" content="A plain-language field guide to SAML 2.0 single sign-on with Okta: connecting a new company, rotating certificates, troubleshooting broken logins, hardening the service provider, and connecting Claude to Okta.">
 <link rel="canonical" href="https://www.thejaredchapman.com/saml-sso-runbook.html">
 <meta property="og:type" content="article">
 <meta property="og:title" content="SAML 2.0 SSO Runbook: A Superhero Field Guide">
-<meta property="og:description" content="A plain-language field guide to SAML 2.0 single sign-on with Okta: connecting a new company, rotating certificates, troubleshooting broken logins, and hardening the service provider.">
+<meta property="og:description" content="A plain-language field guide to SAML 2.0 single sign-on with Okta: connecting a new company, rotating certificates, troubleshooting broken logins, hardening the service provider, and connecting Claude to Okta.">
 <meta property="og:url" content="https://www.thejaredchapman.com/saml-sso-runbook.html">
 <meta property="og:site_name" content="Jared Chapman">
 <meta property="article:author" content="Jared Chapman">
 <meta property="article:published_time" content="2026-12-09">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="SAML 2.0 SSO Runbook: A Superhero Field Guide">
-<meta name="twitter:description" content="A plain-language field guide to SAML 2.0 single sign-on with Okta: connecting a new company, rotating certificates, troubleshooting broken logins, and hardening the service provider.">
+<meta name="twitter:description" content="A plain-language field guide to SAML 2.0 single sign-on with Okta: connecting a new company, rotating certificates, troubleshooting broken logins, hardening the service provider, and connecting Claude to Okta.">
 <link rel="stylesheet" href="/article-layout.css">
 <script src="/article-theme.js"></script>
 </head>
@@ -28,11 +28,11 @@
     <button type="button" class="theme-toggle">Dark mode</button>
   </div>
   <h1>SAML 2.0 SSO Runbook: A Superhero Field Guide</h1>
-  <p class="dek">Service Provider and Identity Provider, with Okta. How to connect a new company, rotate certificates before they expire, work out why a login broke, and keep attackers out.</p>
+  <p class="dek">Service Provider and Identity Provider, with Okta. How to connect a new company, rotate certificates before they expire, work out why a login broke, keep attackers out, and connect Claude to Okta.</p>
   <p class="meta">Dec 9, 2026 · Jared Chapman</p>
 </header>
 
-<nav class="toc" aria-label="Contents"><a href="#briefing">The mission briefing</a><a href="#welcome">Welcome, hero: what this runbook covers</a><a href="#five-minutes">SAML in five minutes</a><a href="#roles">Roles, ownership and prerequisites</a><a href="#runbook-a">Runbook A: New integration setup</a><a href="#reference">Reference implementation</a><a href="#runbook-b">Runbook B: Certificate rotation</a><a href="#runbook-c">Runbook C: Troubleshooting and incident response</a><a href="#runbook-d">Runbook D: Security hardening</a><a href="#monitoring">Monitoring, logging and alerting</a><a href="#decommissioning">Decommissioning</a><a href="#quick-reference">Appendix: quick reference</a><a href="#companion">Appendix: companion package</a><a href="#sources">Sources</a></nav>
+<nav class="toc" aria-label="Contents"><a href="#briefing">The mission briefing</a><a href="#welcome">Welcome, hero: what this runbook covers</a><a href="#five-minutes">SAML in five minutes</a><a href="#roles">Roles, ownership and prerequisites</a><a href="#runbook-a">Runbook A: New integration setup</a><a href="#reference">Reference implementation</a><a href="#runbook-b">Runbook B: Certificate rotation</a><a href="#runbook-c">Runbook C: Troubleshooting and incident response</a><a href="#runbook-d">Runbook D: Security hardening</a><a href="#monitoring">Monitoring, logging and alerting</a><a href="#decommissioning">Decommissioning</a><a href="#runbook-e">Runbook E: Connecting Claude to Okta</a><a href="#quick-reference">Appendix: quick reference</a><a href="#companion">Appendix: companion package</a><a href="#sources">Sources</a></nav>
 
 <h2 id="briefing">The mission briefing</h2>
 <p>Every morning, Peter Parker walks up to Avengers Tower and wants in.
@@ -62,6 +62,9 @@ C</a>)</li>
 <li>keeping out villains like Loki, who replays old letters, and
 Mystique, who slips a forged copy in next to a sealed one (<a
 href="#runbook-d">Runbook D</a>)</li>
+<li>connecting Claude, where Anthropic runs the front desk and you only
+configure Okta and Claude's settings (<a href="#runbook-e">Runbook
+E</a>)</li>
 </ul>
 <p>It closes with monitoring, retiring a connection, and a
 quick-reference card.</p>
@@ -175,6 +178,12 @@ tenant ID <code>acme</code>)</td>
 <td>Attackers</td>
 <td>See the villain gallery in <a href="#villains">Runbook D</a></td>
 </tr>
+<tr>
+<td>The Avengers' design lab in Wakanda</td>
+<td>A ready-made SaaS Service Provider, such as Claude</td>
+<td>Runs its own front desk; you send S.H.I.E.L.D.'s letters and decide
+who's on the list (<a href="#runbook-e">Runbook E</a>)</td>
+</tr>
 </tbody>
 </table></div>
 <details class="hero-check">
@@ -228,6 +237,10 @@ href="#reference">Reference implementation</a></td>
 <td><a href="#monitoring">Monitoring, logging and alerting</a></td>
 </tr>
 <tr>
+<td>Connect Claude to Okta</td>
+<td><a href="#runbook-e">Runbook E</a></td>
+</tr>
+<tr>
 <td>Retire a connection</td>
 <td><a href="#decommissioning">Decommissioning</a> and <a
 href="#quick-reference">appendices</a></td>
@@ -250,6 +263,8 @@ decommissioning.</li>
 SCIM takes over from it.</li>
 <li><strong>Yes:</strong> apps with one IdP and apps with one IdP
 connection per customer (multi-tenant).</li>
+<li><strong>Yes:</strong> connecting Claude (Team, Enterprise or
+Console) to Okta, where Anthropic runs the Service Provider.</li>
 <li><strong>No:</strong> OpenID Connect and OAuth 2.0, artifact binding,
 Enhanced Client or Proxy (ECP), WS-Federation, and big federations such
 as InCommon or eduGAIN.</li>
@@ -289,6 +304,11 @@ Times are UTC. Commands assume macOS or Linux with <code>openssl</code>,
 </tr>
 </thead>
 <tbody>
+<tr>
+<td>2.1</td>
+<td>2026-12-11</td>
+<td>Added Runbook E: connecting Claude to Okta</td>
+</tr>
 <tr>
 <td>2.0</td>
 <td>2026-12-09</td>
@@ -658,6 +678,12 @@ own entity ID.</p>
 <td>SLO (Single Logout)</td>
 <td>Leaving the Tower and S.H.I.E.L.D. at once</td>
 <td>An optional profile that ends both sessions together</td>
+</tr>
+<tr>
+<td>WorkOS</td>
+<td>Wakanda's front-desk contractor</td>
+<td>The service Anthropic uses to receive SAML sign-ins and SCIM updates
+for Claude</td>
 </tr>
 <tr>
 <td>XML-DSig, XML-Enc</td>
@@ -3664,6 +3690,539 @@ lists.</li>
 <p><strong>Compliance check:</strong> your privacy team decides what
 happens to the departing company's user data and logs, and when.</p>
 </div>
+<h2 id="runbook-e">Runbook E: Connecting Claude to Okta</h2>
+<p>Everything so far assumed you run the Tower's front desk yourself.
+Now picture the Avengers' design lab in Wakanda. Wakanda runs its own
+front desk, and it already knows how to check Fury's seal. You don't
+build anything there. Your job is to prove which heroes belong to your
+team, tell S.H.I.E.L.D. where to deliver letters, decide who gets which
+badge, and then lock the side door so nobody walks in without a
+letter.</p>
+<p>In developer terms: Claude is a ready-made Service Provider.
+Anthropic runs the code that checks each SAML letter, using WorkOS, a
+company that handles single sign-on for many apps. You configure two
+things: Okta (the IdP) and Claude's admin settings. You never see
+Claude's server logs or validation code.</p>
+<div class="callout tip">
+<p><strong>Hero tip: what still applies from this runbook.</strong> The
+cast, SAML in five minutes, the toolbelt, Runbook B (your Okta signing
+certificate still expires) and the IdP side of Runbook C all still
+apply. The <a href="#reference">Reference implementation</a> and the <a
+href="#d1">D1 checklist</a> don't, because Anthropic owns that code.</p>
+</div>
+<div class="callout villain">
+<p><strong>Villain alert: Claude matches people by email, not by a
+registry number.</strong> Earlier this runbook recommends a persistent
+NameID. Claude instead asks for the user's email as the NameID and
+matches each sign-in to a seat by an exact email match. So the email
+Okta sends must never drift: use the same Okta field,
+<code>user.email</code>, everywhere (<a href="#e8">E8</a> shows what
+breaks when you don't). Claude only accepts emails on domains you've
+verified, which keeps Chameleon from claiming a look-alike address.</p>
+</div>
+<ul>
+<li><strong>Trigger:</strong> your company buys Claude for a team and
+wants people to sign in with Okta.</li>
+<li><strong>Prerequisites:</strong>
+<ul>
+<li>A Claude organization on a Team or Enterprise plan, or a Claude
+Console (API) organization. SSO and JIT work on all three; SCIM works
+only on Enterprise and eligible Console organizations.</li>
+<li>The Owner or Primary Owner role in Claude (Admin in the
+Console).</li>
+<li>Access to your company's DNS settings, to add one TXT record.</li>
+<li>An Okta admin, and the test users from <a
+href="#before-you-start">Before you start</a>.</li>
+</ul></li>
+<li><strong>Done when:</strong> test users sign in through Okta with the
+right roles, Claude Code signs in with SSO, and Require SSO is on.</li>
+</ul>
+<p>Anthropic changes these screens over time. The steps below match
+Anthropic's help center and Okta's Claude guide as of December 11, 2026;
+if a menu name differs, follow what your admin console shows.</p>
+<h3 id="e1">E1. Decide how people get in <span
+class="tag tag-ok">Both</span></h3>
+<div class="table-wrap"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Decision</th>
+<th>Options</th>
+<th>Recommended default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>How accounts are created</td>
+<td><strong>Invite only</strong> (the default): an admin invites each
+person. <strong>JIT</strong>: anyone assigned to the Claude app in Okta
+gets an account at first sign-in. <strong>SCIM</strong>: Okta creates
+and removes accounts automatically (Enterprise and eligible Console
+only).</td>
+<td>SCIM if your plan has it; otherwise JIT, plus a regular check for
+people who left</td>
+</tr>
+<tr>
+<td>Who gets which role</td>
+<td>Without group mappings, JIT users get the User role. With
+<strong>group mappings</strong>, each Claude role (Owner, Admin, User,
+and on Enterprise, Custom) comes from an Okta group.</td>
+<td>Group mappings, with Okta group names that start with
+<code>anthropic-claude-</code> (or <code>anthropic-console-</code>)</td>
+</tr>
+<tr>
+<td>Seat tiers (Team)</td>
+<td>Map Okta groups to Premium or Standard seats</td>
+<td>Only if you buy both kinds</td>
+</tr>
+<tr>
+<td>Enforcement</td>
+<td><strong>Require SSO for Claude</strong>, <strong>Require SSO for
+Console</strong>, or both</td>
+<td>Both, after testing (<a href="#e7">E7</a>)</td>
+</tr>
+<tr>
+<td>New organizations on your domain</td>
+<td><strong>Restrict organization creation</strong> stops people
+creating separate Claude or Console organizations, including personal
+accounts, with your company email</td>
+<td>On, once the domain is verified</td>
+</tr>
+</tbody>
+</table></div>
+<p>A few rules of the road from Anthropic's help center:</p>
+<ul>
+<li>Turning on SSO creates a <strong>parent organization</strong> that
+holds your domains, SSO and provisioning. Billing and usage stay with
+each Claude organization.</li>
+<li>Each parent organization connects to one IdP, unless it's under
+Anthropic's Centralized Management.</li>
+<li>A verified domain belongs to one parent organization; nobody else
+can claim it.</li>
+</ul>
+<h3 id="e2">E2. Prove you own the domain <span
+class="tag tag-info">Claude admin</span> <span
+class="tag tag-warn">DNS</span></h3>
+<p>Before Wakanda accepts letters for anyone at <code>acme.com</code>,
+you have to show the deed to the building: a DNS record only the
+domain's owner can create.</p>
+<ol type="1">
+<li>In Claude, open Organization settings. Anthropic's help center lists
+it at <code>claude.ai/admin-settings/organization</code>; its Okta guide
+points to <code>claude.ai/admin-settings/identity</code>. Use whichever
+your console shows.</li>
+<li>In the <strong>Domains</strong> section, click <strong>Add or edit
+domains</strong>, add your domain with <strong>+</strong>, click
+<strong>Save</strong>, then <strong>Verify</strong>, enter the domain,
+and click <strong>Continue</strong>.</li>
+<li>Copy the TXT record value with the copy button. It starts with
+<code>anthropic-domain-verification-</code> and is longer than the box
+shows. <strong>Save it now:</strong> once the domain shows Pending, the
+console doesn't show the value again.</li>
+<li>Ask whoever runs DNS to add it as a TXT record on the root domain
+(<code>acme.com</code>, not <code>www.acme.com</code>), next to any
+existing TXT records. The value is case-sensitive; paste all of it.</li>
+<li>Wait about 10 minutes, then click <strong>Refresh</strong>. DNS
+changes can take 24 to 48 hours to reach everyone.</li>
+</ol>
+<div class="callout tip">
+<p><strong>Hero tip:</strong> verifying the domain changes nothing for
+current users. Access only changes when you enforce SSO in E7. If you
+remove and re-add the domain, Claude makes a new value, and the old DNS
+record stops matching.</p>
+</div>
+<h3 id="e3">E3. Open the SSO setup dialog <span
+class="tag tag-info">Claude admin</span></h3>
+<ol type="1">
+<li>In Organization settings, find the <strong>Authentication</strong>
+section and click <strong>Setup SSO</strong> (it says <strong>Manage
+SSO</strong> once a connection exists).</li>
+<li>A setup dialog from WorkOS opens. It shows the two values Okta
+needs: the <strong>ACS URL</strong> (Wakanda's mail slot) and the
+<strong>SP Entity ID</strong>, also called the Audience URI (Wakanda's
+name on the envelope).</li>
+<li>Keep this dialog open in its own tab while you work in Okta. You'll
+come back to upload Okta's details.</li>
+</ol>
+<p>For a Claude Console (API) organization, the same settings live under
+Identity and access at
+<code>platform.claude.com/settings/identity</code>. That page appears
+only after SSO has been enabled through Anthropic's sales team or after
+an organization merge.</p>
+<h3 id="e4">E4. Create the Claude app in Okta <span
+class="tag tag-warn">IdP</span></h3>
+<p>Okta offers two routes to the same result. Okta's own guide uses the
+ready-made catalog app; Anthropic's help center builds a custom SAML
+app.</p>
+<p><strong>Route 1: Okta's catalog app</strong></p>
+<ol type="1">
+<li>In Okta, go to <strong>Applications &gt; Applications &gt; Browse
+App Catalog</strong>, search for <strong>Claude</strong>, and click
+<strong>Add Integration</strong>. Give it a label.</li>
+<li>On the <strong>Sign On</strong> tab, click <strong>Edit</strong> and
+choose <strong>SAML 2.0</strong>.</li>
+<li>Under <strong>Advanced Sign-on Settings</strong>, paste the
+<strong>ACS URL</strong> and <strong>SP Entity ID</strong> from the
+WorkOS dialog, then <strong>Save</strong>.</li>
+</ol>
+<p><strong>Route 2: a custom SAML app</strong></p>
+<ol type="1">
+<li>Go to <strong>Applications &gt; Applications &gt; Create App
+Integration</strong>, choose <strong>SAML 2.0</strong> (Anthropic
+recommends it over OIDC), and name it <strong>Claude</strong>.</li>
+<li>On <strong>Configure SAML</strong>, set:
+<ul>
+<li><strong>Single sign-on URL:</strong> the ACS URL from the WorkOS
+dialog.</li>
+<li><strong>Audience URI (SP Entity ID):</strong> the Entity ID from the
+WorkOS dialog.</li>
+<li><strong>Name ID format:</strong> EmailAddress.</li>
+<li><strong>Application username:</strong> Email.</li>
+<li><strong>Attribute statement:</strong> name <code>email</code>, value
+<code>user.email</code>.</li>
+<li><strong>If you use group mappings:</strong> a group attribute
+statement named <code>groups</code>, with a filter that matches every
+group you'll map, such as <strong>Starts with</strong>
+<code>anthropic-claude-</code>.</li>
+</ul></li>
+</ol>
+<p><strong>Both routes, then:</strong></p>
+<ol type="1">
+<li>Give the WorkOS dialog Okta's details: upload the Identity Provider
+metadata XML, or paste the metadata URL, or (manual setup) the sign-on
+URL, issuer and signing certificate.</li>
+<li>On the <strong>Assignments</strong> tab, assign the Okta groups that
+should have Claude. Assign groups, not individual people.</li>
+</ol>
+<div class="callout villain">
+<p><strong>Villain alert:</strong> if you use group mappings and forget
+the <code>groups</code> statement, letters arrive with no group
+information. Under JIT, Claude then removes people with no mapped group
+at their next sign-in, so your admins could lock themselves out.</p>
+</div>
+<div class="callout compliance">
+<p><strong>Compliance check:</strong> the letter carries each person's
+email and group names. Have your privacy team approve that list, the
+same as for any other app.</p>
+</div>
+<h3 id="e5">E5. Hand out badges: provisioning and roles <span
+class="tag tag-info">Claude admin</span></h3>
+<p>JIT hands Peter a badge on his first visit but never takes it back.
+SCIM is S.H.I.E.L.D.'s roster update: when Okta benches someone, Claude
+removes them too.</p>
+<div class="table-wrap"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th></th>
+<th>JIT</th>
+<th>SCIM</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Plans</td>
+<td>Team, Enterprise, Console</td>
+<td>Enterprise and eligible Console only</td>
+</tr>
+<tr>
+<td>When an account is created</td>
+<td>At the person's first SSO sign-in</td>
+<td>As soon as Okta assigns them</td>
+</tr>
+<tr>
+<td>When someone is unassigned in Okta</td>
+<td>They can't use SSO, but they stay a member and keep their seat until
+an admin removes them</td>
+<td>They're removed automatically</td>
+</tr>
+<tr>
+<td>Role changes from Okta groups</td>
+<td>Take effect at their next sign-in</td>
+<td>Take effect at the next sync</td>
+</tr>
+<tr>
+<td>Custom-role groups (Enterprise)</td>
+<td>Add members by hand under Organization settings, then Groups</td>
+<td>Synced from Okta</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Set up group mappings:</strong> turn on <strong>Enable group
+mappings</strong>, then click <strong>Add</strong> next to each role and
+pick its Okta group. Every person must be in a role group to be
+provisioned. Roles are Owner, Admin and User on Team; Enterprise adds
+Custom; the Console has Admin, Developer, Limited Developer, Billing,
+Claude Code User and User.</p>
+<p><strong>Set up SCIM (Enterprise and eligible Console):</strong></p>
+<ol type="1">
+<li>In Claude, click <strong>Setup SCIM</strong> next to <strong>SCIM
+directory sync</strong>. The WorkOS dialog shows a <strong>SCIM base
+URL</strong> and an <strong>API token</strong>.</li>
+<li>In Okta, open the Claude app's <strong>Provisioning</strong> tab,
+click <strong>Configure API Integration</strong>, tick <strong>Enable
+API integration</strong>, paste the base URL and token, click
+<strong>Test API credentials</strong>, and save.</li>
+<li>Under <strong>To App</strong>, turn on <strong>Create
+Users</strong>, <strong>Update User Attributes</strong> and
+<strong>Deactivate Users</strong>.</li>
+<li>Make SCIM and SAML send the same email field,
+<code>user.email</code>. Okta configures them on different tabs, and a
+mismatch is the most common Claude SSO problem (<a
+href="#e8">E8</a>).</li>
+<li>New SCIM members get a welcome email. You can turn that off under
+<strong>SCIM directory sync</strong>.</li>
+</ol>
+<div class="callout tip">
+<p><strong>Hero tip: the Primary Owner is special.</strong> SCIM never
+removes the Primary Owner, and group mappings never change that role.
+Every other Owner and Admin must be in a mapped group, because while
+mappings are on, those roles come only from Okta. Transfer the Primary
+Owner role by hand under Organization settings, then Members.</p>
+</div>
+<details class="hero-check">
+<summary>
+Hero check: your company is on the Team plan with JIT. Loki leaves, and
+you unassign him from the Claude app in Okta. Is he still in your Claude
+organization?
+</summary>
+<p>Yes. JIT never removes anyone: Loki can no longer sign in with SSO,
+but he stays in the member list and keeps his seat until an admin
+removes him. Team plans don't include SCIM, so add Claude to your
+leavers checklist.</p>
+</details>
+<h3 id="e6">E6. Rehearse the mission <span
+class="tag tag-ok">Both</span></h3>
+<p>Click <strong>Test sign-in</strong> on the Manage SSO page, then run
+these with your test users before anyone else relies on SSO.</p>
+<div class="table-wrap"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>ID</th>
+<th>Test</th>
+<th>Expected result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>E-T1</td>
+<td>Peter Parker, assigned to the Claude app, clicks <strong>Continue
+with SSO</strong></td>
+<td>Signs in with the User role</td>
+</tr>
+<tr>
+<td>E-T2</td>
+<td>Tony Stark, in your <code>anthropic-claude-admins</code> group,
+signs in</td>
+<td>Signs in as an Admin</td>
+</tr>
+<tr>
+<td>E-T3</td>
+<td>Bruce Banner, not assigned, tries SSO</td>
+<td>Okta refuses. Until E7 he can still use <strong>Continue with
+email</strong></td>
+</tr>
+<tr>
+<td>E-T4</td>
+<td>Peter clicks the Claude tile on his Okta dashboard</td>
+<td>Signs in (Okta lists IdP-initiated login as supported)</td>
+</tr>
+<tr>
+<td>E-T5</td>
+<td>Peter signs in to Claude Code with
+<code>claude auth login --sso</code> (Console:
+<code>claude auth login --console --sso</code>)</td>
+<td>Signs in as the same person</td>
+</tr>
+<tr>
+<td>E-T6</td>
+<td>SCIM only: unassign Loki in Okta, then sync</td>
+<td>Loki is removed from the organization</td>
+</tr>
+<tr>
+<td>E-T7</td>
+<td>Move Tony out of the admin group, then sign in again (JIT) or sync
+(SCIM)</td>
+<td>Admin rights are gone</td>
+</tr>
+</tbody>
+</table></div>
+<p>For a Console organization that shares SSO with a Team or Enterprise
+organization, starting from the Okta tile isn't supported. Add an Okta
+Bookmark App pointing at <code>platform.claude.com/login?sso=true</code>
+instead.</p>
+<h3 id="e7">E7. Lock the side door <span class="tag tag-info">Claude
+admin</span></h3>
+<p>Until now, anyone could still walk in with an email code. Enforcement
+makes the letter the only way in.</p>
+<ol type="1">
+<li>Tell people first. Anyone with a personal Claude account on your
+domain who isn't assigned to the Claude app will lose access to that
+account: Anthropic says those accounts aren't deleted but become
+inaccessible. Ask them to export conversations they want to keep.
+<strong>Domain memberships</strong> in the Domains section lists every
+account on your domain and exports to CSV or JSON.</li>
+<li>Pick a quiet time, then turn on <strong>Require SSO for
+Claude</strong> and, if you use it, <strong>Require SSO for
+Console</strong>. From then on, people see only <strong>Continue with
+SSO</strong>.</li>
+<li>Turn on <strong>Restrict organization creation</strong> under
+<strong>Security</strong>, so nobody can start a separate Claude
+organization with a company email.</li>
+<li>Add the Okta signing certificate for the Claude app to your
+certificate monitoring (<a href="#b5">B5</a>).</li>
+</ol>
+<div class="callout villain">
+<p><strong>Villain alert: there's no secret back door, not even for Nick
+Fury.</strong> Once SSO is required, the Primary Owner signs in through
+Okta like everyone else. If the Okta signing certificate expires, nobody
+can sign in to update it; you'll need Anthropic Support, contacted from
+an Owner's or the Primary Owner's email. Rotate the certificate early,
+using Runbook B.</p>
+</div>
+<details class="hero-check">
+<summary>
+Hero check: Require SSO is on, and the Claude app's Okta signing
+certificate expired overnight. Who can sign in to upload the new one?
+</summary>
+<p>Nobody. Enforcement applies to every role, including the Primary
+Owner. Contact Anthropic Support from an Owner's or the Primary Owner's
+email address, then add the certificate to your B5 monitoring so it
+doesn't happen again.</p>
+</details>
+<h3 id="e8">E8. When Peter can't get into Wakanda <span
+class="tag tag-ok">Both</span></h3>
+<p>You can't read Claude's logs, so start from what you can see: the
+screen the person got, the Okta System Log, and a SAML-tracer capture
+(<a href="#c1">C1</a>).</p>
+<div class="table-wrap"><table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>What you see</th>
+<th>What it usually means</th>
+<th>How to fix it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SSO works, but the person is told account creation is blocked, lands
+in an empty personal account, or Claude Code reports an email
+mismatch</td>
+<td>SCIM and SAML send different email fields, often
+<code>user.login</code> for SCIM and <code>user.email</code> for SAML.
+Claude matches seats by an exact email match.</td>
+<td>Set both to <code>user.email</code>: <strong>Provisioning &gt; To
+App &gt; Attribute Mappings</strong> and <strong>Sign On &gt; SAML
+Settings &gt; Attribute Statements</strong>. Then run a full sync
+(<strong>Force Sync</strong>; an incremental sync won't fix existing
+records). Ask Anthropic Support to remove any stray free accounts or
+ghost seats.</td>
+</tr>
+<tr>
+<td>Assigned in Okta, but missing from Claude</td>
+<td>No seats left, or the sync hasn't run</td>
+<td>Check available seats, then click <strong>Sync now</strong> next to
+Directory sync (SCIM)</td>
+</tr>
+<tr>
+<td>Wrong role</td>
+<td>The Okta group or the mapping is wrong</td>
+<td>Fix the group. JIT users sign out and back in; for SCIM, click
+<strong>Sync</strong></td>
+</tr>
+<tr>
+<td>Admins lost their role right after group mappings were turned
+on</td>
+<td>They aren't in a mapped admin or owner group</td>
+<td>Add them to the right Okta group; JIT users sign in again, or
+another admin clicks <strong>Sync</strong></td>
+</tr>
+<tr>
+<td>Enterprise Custom-role users have no access under JIT</td>
+<td>Custom-role groups aren't synced by JIT</td>
+<td>Add them by hand under Organization settings, then Groups</td>
+</tr>
+<tr>
+<td>Claude Code sign-in fails</td>
+<td>The person's only group is a Custom role with no permissions</td>
+<td>Give that role permissions, or map them to another role</td>
+</tr>
+<tr>
+<td>Domain stuck on Pending</td>
+<td>The TXT record is on <code>www</code> or a subdomain, the value is
+cut off, or the domain was re-added</td>
+<td>Fix the record on the root domain with the full current value;
+contact Support if it stays Pending</td>
+</tr>
+<tr>
+<td>Nobody can sign in after a certificate expired</td>
+<td>Require SSO is on and the Okta signing certificate lapsed</td>
+<td>Contact Anthropic Support from an Owner's email (<a
+href="#e7">E7</a>)</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Escalating to Anthropic Support:</strong> include your
+organization's domain, the affected email, screenshots of the SCIM and
+SAML attribute mappings, and a SAML-tracer export shared through a
+channel your privacy team approves.</p>
+<details class="hero-check">
+<summary>
+Hero check: Peter signs in through Okta without errors, but Claude drops
+him into an empty personal account instead of your company's
+organization. What do you check first?
+</summary>
+<p>The email fields. Okta's SCIM mapping and SAML attribute statement
+are set on different tabs, and if one sends <code>user.login</code>
+while the other sends <code>user.email</code>, Claude can't match
+Peter's sign-in to his provisioned seat. Set both to
+<code>user.email</code>, run a full sync, and turn on Restrict
+organization creation so this lands on a clear error next time.</p>
+</details>
+<h3 id="e9">E9. Turning SSO off <span class="tag tag-info">Claude
+admin</span></h3>
+<ol type="1">
+<li>Turn off <strong>Require SSO</strong> first, so people can fall back
+to email sign-in.</li>
+<li>To remove the connection entirely, open <strong>Manage SSO</strong>,
+go to <strong>Danger zone</strong>, click <strong>Delete
+connection</strong>, and type <code>DELETE CONNECTION</code>.</li>
+<li>Deleting the connection signs out everyone on your verified domains,
+so warn people first.</li>
+</ol>
+<p class="sources">
+Sources (checked December 11, 2026):
+<a href="https://support.claude.com/en/articles/13132885-set-up-single-sign-on-sso">Claude
+Help Center: Set up single sign-on (SSO)</a>,
+<a href="https://support.claude.com/en/articles/13917894-okta-sso-setup">Okta
+SSO setup</a>,
+<a href="https://support.claude.com/en/articles/13133195-set-up-jit-or-scim-provisioning">Set
+up JIT or SCIM provisioning</a>,
+<a href="https://support.claude.com/en/articles/10276682">Important
+considerations before enabling SSO and JIT/SCIM provisioning</a>,
+<a href="https://support.claude.com/en/articles/13917840">Okta SSO/SCIM
+email mismatch</a>,
+<a href="https://saml-doc.okta.com/SAML_Docs/Configure-SAML-2.0-for-claude.html">Okta:
+Configure SAML 2.0 for Claude</a>
+</p>
 <h2 id="quick-reference">Appendix: quick reference</h2>
 <div class="table-wrap"><table>
 <colgroup>
@@ -3735,9 +4294,24 @@ NotOnOrAfter)</td>
 <td>SAML-tracer (first choice), SAML Chrome Panel</td>
 </tr>
 <tr>
+<td>Claude admin settings</td>
+<td><code>claude.ai/admin-settings/organization</code> (Console:
+<code>platform.claude.com/settings/identity</code>)</td>
+</tr>
+<tr>
+<td>Claude NameID and email</td>
+<td>EmailAddress format; <code>user.email</code> for both SAML and
+SCIM</td>
+</tr>
+<tr>
+<td>Claude Code SSO sign-in</td>
+<td><code>claude auth login --sso</code> (Console:
+<code>claude auth login --console --sso</code>)</td>
+</tr>
+<tr>
 <td>Who to ask</td>
 <td>Support team for access and outages; privacy team for attributes,
-logs and extensions</td>
+logs and extensions; Anthropic Support for Claude lockouts</td>
 </tr>
 </tbody>
 </table></div>
