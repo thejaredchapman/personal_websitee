@@ -152,6 +152,18 @@ const claudeBuilds = [
     )
   },
   {
+    title: "Compliance Gate Demo",
+    description: "A compliance gate around Claude for synthetic test data in HIPAA, FERPA, ITAR and GDPR settings. Two hooks read one reviewed policy file: code checks and a Claude judge on the request, code checks on the output. Haiku judges for 95% less than Sonnet and escalates risky requests to Sonnet. Runs offline with no API key.",
+    tags: ["Claude API", "Hooks", "Compliance", "Multi-model"],
+    url: "https://thejaredchapman.github.io/compliance-gate-demo/",
+    cta: "Visit Project",
+    icon: (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+        <path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z" strokeLinecap="round" strokeLinejoin="round" /><path d="M9 12l2 2 4-4" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    )
+  },
+  {
     title: "Docs Quality Demo",
     description: "Docs CI that enforces its own style guide on every pull request: Vale for wording, structure checks per content type, a UI-drift check that fails the PR when the app renames a button, and a Claude reviewer whose agreement with hand labels is measured with Cohen's kappa.",
     tags: ["Claude", "Docs as Code", "GitHub Actions", "Evals"],
