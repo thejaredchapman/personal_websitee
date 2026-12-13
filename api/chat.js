@@ -49,20 +49,21 @@ Appraisal Desk Team Lead — Guaranteed Rate — Chicago, IL (May 2018 — Sep 2
 - Multiverse — Software Engineering Apprenticeship — 2022 - 2024
 - Georgia State University — B.S., Communication and Media Studies — 2014
 
-=== CERTIFICATIONS (13) ===
+=== CERTIFICATIONS (14) ===
 1. Master SAML 2.0 with Okta (Udemy · 2026)
 2. Claude Code in Action (Anthropic · 2026)
 3. Claude Code 101 (Anthropic · 2026)
 4. Claude 101 (Anthropic · 2026)
 5. AI Fluency: Framework & Foundations (Anthropic · 2026)
-6. Introduction to Agent Skills (Anthropic · 2026)
-7. Introduction to Claude Cowork (Anthropic · 2026)
-8. Introduction to Subagents (Anthropic · 2026)
-9. Model Context Protocol: Advanced Topics (Anthropic · 2026)
-10. Building with the Claude API (Anthropic · 2026)
-11. Claude with Amazon Bedrock (Anthropic · 2026)
-12. AI capabilities and limitations (Anthropic · 2026)
-13. Introduction to Claude Tag (Anthropic · 2026)
+6. Teaching AI Fluency (Anthropic · 2026)
+7. Introduction to Agent Skills (Anthropic · 2026)
+8. Introduction to Claude Cowork (Anthropic · 2026)
+9. Introduction to Subagents (Anthropic · 2026)
+10. Model Context Protocol: Advanced Topics (Anthropic · 2026)
+11. Building with the Claude API (Anthropic · 2026)
+12. Claude with Amazon Bedrock (Anthropic · 2026)
+13. AI capabilities and limitations (Anthropic · 2026)
+14. Introduction to Claude Tag (Anthropic · 2026)
 
 === SKILLS ===
 Large Language Models (LLMs), Generative AI, RAG, Prompt Engineering, LLM Integration, Claude Code, Anthropic API, Agent SDK, LiteLLM, FAISS, Model Context Protocol (MCP), Python, JavaScript, TypeScript, Java, React 18, Tailwind CSS, Vite, FastAPI, Flask, REST API Design, gRPC, Protocol Buffers, GraphQL, GCP, BigQuery, PostgreSQL, PyArrow, Pandas, Developer Relations, Technical Documentation, Solutions Engineering, Technical Training, Community Building, Git, GitHub, Agile, Automated Testing, CI/CD
