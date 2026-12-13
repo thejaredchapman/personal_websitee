@@ -3703,6 +3703,15 @@ Anthropic runs the code that checks each SAML letter, using WorkOS, a
 company that handles single sign-on for many apps. You configure two
 things: Okta (the IdP) and Claude's admin settings. You never see
 Claude's server logs or validation code.</p>
+<div class="callout">
+<p><strong>Check before you follow these steps.</strong> This section
+comes from Anthropic's help center and <a
+href="https://saml-doc.okta.com/SAML_Docs/Configure-SAML-2.0-for-claude.html">Okta's
+Claude guide</a> as of December 11, 2026. Anthropic and Okta change
+these screens over time, so compare each step with the current guides
+and your admin console before you rely on it. If a menu name or field
+differs, follow what the console shows.</p>
+</div>
 <div class="callout tip">
 <p><strong>Hero tip: what still applies from this runbook.</strong> The
 cast, SAML in five minutes, the toolbelt, Runbook B (your Okta signing
@@ -3737,9 +3746,6 @@ href="#before-you-start">Before you start</a>.</li>
 <li><strong>Done when:</strong> test users sign in through Okta with the
 right roles, Claude Code signs in with SSO, and Require SSO is on.</li>
 </ul>
-<p>Anthropic changes these screens over time. The steps below match
-Anthropic's help center and Okta's Claude guide as of December 11, 2026;
-if a menu name differs, follow what your admin console shows.</p>
 <h3 id="e1">E1. Decide how people get in <span
 class="tag tag-ok">Both</span></h3>
 <div class="table-wrap"><table>
@@ -4209,7 +4215,8 @@ connection</strong>, and type <code>DELETE CONNECTION</code>.</li>
 so warn people first.</li>
 </ol>
 <p class="sources">
-Sources (checked December 11, 2026):
+Sources (checked December 11, 2026; these screens change, so check the
+current versions):
 <a href="https://support.claude.com/en/articles/13132885-set-up-single-sign-on-sso">Claude
 Help Center: Set up single sign-on (SSO)</a>,
 <a href="https://support.claude.com/en/articles/13917894-okta-sso-setup">Okta
