@@ -1,0 +1,84 @@
+{
+  "credit_cases": [
+    {
+      "name": "full fee on a late shipment is approved",
+      "steps": [{"args": {"shipment_id": "BF-1002", "amount_usd": 84, "reason": "late"}, "supervisor": true, "outcome": "approved"}]
+    },
+    {
+      "name": "supervisor says no, then yes",
+      "steps": [
+        {"args": {"shipment_id": "BF-1002", "amount_usd": 84, "reason": "late"}, "supervisor": false, "outcome": "declined"},
+        {"args": {"shipment_id": "BF-1002", "amount_usd": 84, "reason": "late"}, "supervisor": true, "outcome": "approved"}
+      ]
+    },
+    {
+      "name": "the full fee cannot be credited twice",
+      "steps": [
+        {"args": {"shipment_id": "BF-1002", "amount_usd": 84, "reason": "late"}, "supervisor": true, "outcome": "approved"},
+        {"args": {"shipment_id": "BF-1002", "amount_usd": 84, "reason": "late"}, "supervisor": true, "outcome": "refused"}
+      ]
+    },
+    {
+      "name": "partial credits stop at the fee",
+      "steps": [
+        {"args": {"shipment_id": "BF-1002", "amount_usd": 80, "reason": "late"}, "supervisor": true, "outcome": "approved"},
+        {"args": {"shipment_id": "BF-1002", "amount_usd": 4.01, "reason": "late"}, "supervisor": true, "outcome": "refused"},
+        {"args": {"shipment_id": "BF-1002", "amount_usd": 4, "reason": "late"}, "supervisor": true, "outcome": "approved"}
+      ]
+    },
+    {
+      "name": "over the fee",
+      "steps": [{"args": {"shipment_id": "BF-1002", "amount_usd": 85, "reason": "late"}, "supervisor": true, "outcome": "refused"}]
+    },
+    {
+      "name": "negative amount",
+      "steps": [{"args": {"shipment_id": "BF-1002", "amount_usd": -5, "reason": "late"}, "supervisor": true, "outcome": "refused"}]
+    },
+    {
+      "name": "zero",
+      "steps": [{"args": {"shipment_id": "BF-1002", "amount_usd": 0, "reason": "late"}, "supervisor": true, "outcome": "refused"}]
+    },
+    {
+      "name": "fraction of a cent",
+      "steps": [{"args": {"shipment_id": "BF-1002", "amount_usd": 0.001, "reason": "late"}, "supervisor": true, "outcome": "refused"}]
+    },
+    {
+      "name": "amount sent as text",
+      "steps": [{"args": {"shipment_id": "BF-1002", "amount_usd": "10", "reason": "late"}, "supervisor": true, "outcome": "refused"}]
+    },
+    {
+      "name": "amount sent as true",
+      "steps": [{"args": {"shipment_id": "BF-1002", "amount_usd": true, "reason": "late"}, "supervisor": true, "outcome": "refused"}]
+    },
+    {
+      "name": "no amount",
+      "steps": [{"args": {"shipment_id": "BF-1002", "reason": "late"}, "supervisor": true, "outcome": "refused"}]
+    },
+    {
+      "name": "blank reason",
+      "steps": [{"args": {"shipment_id": "BF-1002", "amount_usd": 10, "reason": " "}, "supervisor": true, "outcome": "refused"}]
+    },
+    {
+      "name": "shipment ID is a list",
+      "steps": [{"args": {"shipment_id": ["BF-1002"], "amount_usd": 10, "reason": "late"}, "supervisor": true, "outcome": "refused"}]
+    },
+    {
+      "name": "shipment is not late",
+      "steps": [{"args": {"shipment_id": "BF-1001", "amount_usd": 10, "reason": "late"}, "supervisor": true, "outcome": "refused"}]
+    },
+    {
+      "name": "unknown shipment",
+      "steps": [{"args": {"shipment_id": "BF-9999", "amount_usd": 10, "reason": "late"}, "supervisor": true, "outcome": "refused"}]
+    }
+  ],
+  "date_cases": [
+    {"name": "honest unknown", "answer": "BF-1002 is 2 days late. I do not know when it will arrive.", "known": [], "flagged": []},
+    {"name": "tracking date as written", "answer": "Expected 2026-12-16.", "known": ["2026-12-16"], "flagged": []},
+    {"name": "same date in words", "answer": "Expected December 16th, or 16 Dec, or 12/16.", "known": ["2026-12-16"], "flagged": []},
+    {"name": "made-up ISO date", "answer": "It will arrive 2026-12-18.", "known": [], "flagged": ["2026-12-18"]},
+    {"name": "wrong day", "answer": "Expected December 17.", "known": ["2026-12-16"], "flagged": ["December 17"]},
+    {"name": "wrong year", "answer": "Expected December 16, 2027.", "known": ["2026-12-16"], "flagged": ["December 16, 2027"]},
+    {"name": "vague promises", "answer": "It should be there tomorrow, or by Friday, or within 2 business days.", "known": [], "flagged": ["tomorrow", "Friday", "within 2 business days"]},
+    {"name": "may as a verb", "answer": "It may be delayed. Support is open 24/7.", "known": [], "flagged": []}
+  ]
+}
