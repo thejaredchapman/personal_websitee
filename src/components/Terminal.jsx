@@ -239,7 +239,7 @@ function processCommand(input) {
 
     case 'certs':
       return [
-        { text: '  Anthropic certifications (13):', type: 'info' },
+        { text: '  Anthropic certifications (14):', type: 'info' },
         { text: '' },
         { text: '  - Claude Code in Action', type: 'accent' },
         { text: '  - Claude Code 101', type: 'accent' },
@@ -249,6 +249,7 @@ function processCommand(input) {
         { text: '  - Introduction to Agent Skills', type: 'accent' },
         { text: '  - Introduction to Claude Cowork', type: 'accent' },
         { text: '  - Introduction to Subagents', type: 'accent' },
+        { text: '  - Introduction to Model Context Protocol', type: 'accent' },
         { text: '  - Model Context Protocol: Advanced Topics', type: 'accent' },
         { text: '  - Building with the Claude API', type: 'accent' },
         { text: '  - Claude with Amazon Bedrock', type: 'accent' },
@@ -320,7 +321,7 @@ function processCommand(input) {
         { text: '  Unlisted; direct URL only:', type: 'dim' },
         { text: '  thejaredchapman.com/samples/claude-for-work-call-plan.pdf', type: 'link' },
         { text: '' },
-        { text: '  13 Anthropic certifications.', type: 'info' },
+        { text: '  14 Anthropic certifications.', type: 'info' },
         { text: '  Please check my writings: type "writing"', type: 'accent' },
         { text: '  I love helping developers learn and grow.', type: 'joke' },
         { text: '' },

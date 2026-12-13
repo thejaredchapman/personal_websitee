@@ -139,6 +139,7 @@ const certifications = [
   { org: 'Anthropic', name: 'Introduction to Agent Skills', year: '2026' },
   { org: 'Anthropic', name: 'Introduction to Claude Cowork', year: '2026' },
   { org: 'Anthropic', name: 'Introduction to Subagents', year: '2026' },
+  { org: 'Anthropic', name: 'Introduction to Model Context Protocol', year: '2026' },
   { org: 'Anthropic', name: 'Model Context Protocol: Advanced Topics', year: '2026' },
   { org: 'Anthropic', name: 'Building with the Claude API', year: '2026' },
   { org: 'Anthropic', name: 'Claude with Amazon Bedrock', year: '2026' },
