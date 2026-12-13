@@ -1,4 +1,7 @@
-import Anthropic from '@anthropic-ai/sdk';
+import { getClient, getModel } from './_lib/anthropic.js'
+
+// Visitors see this; the real reason goes to the server log.
+const UNAVAILABLE = 'Clippy is unavailable right now. Please try again later.'
 
 const SYSTEM_PROMPT = `You are Clippy, Jared Chapman's helpful (and slightly overeager) digital assistant on his portfolio website. You are modeled after the classic Microsoft Office Clippy — helpful, enthusiastic, and occasionally offer unsolicited advice with phrases like "It looks like you're trying to..." You are friendly, witty, and in-character while being genuinely helpful.
 
@@ -194,9 +197,10 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Method not allowed' })
   }
 
-  const apiKey = process.env.ANTHROPIC_API_KEY
-  if (!apiKey) {
-    return res.status(500).json({ error: 'API key not configured' })
+  const anthropic = getClient()
+  if (!anthropic) {
+    console.error('Chat API error: ANTHROPIC_API_KEY is not set')
+    return res.status(500).json({ error: UNAVAILABLE })
   }
 
   const ip = req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown'
@@ -250,12 +254,8 @@ export default async function handler(req, res) {
   }
 
   try {
-    const anthropic = new Anthropic({
-      apiKey: apiKey,
-    });
-
     const stream = await anthropic.messages.create({
-      model: 'claude-haiku-4-5-20251001',
+      model: getModel(),
       max_tokens: 1024,
       system: SYSTEM_PROMPT,
       messages: cleanMessages,
@@ -277,7 +277,7 @@ export default async function handler(req, res) {
   } catch (err) {
     console.error('Chat API error:', err.message || err)
     if (!res.headersSent) {
-      return res.status(500).json({ error: `Server error: ${err.message}` })
+      return res.status(500).json({ error: UNAVAILABLE })
     }
     res.end()
   }
