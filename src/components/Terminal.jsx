@@ -293,7 +293,7 @@ function processCommand(input) {
         { text: '' },
         { text: '  ── Scaling beyond live sessions ──', type: 'accent' },
         { text: '  • Gamified Claude Code learning platform: 3,500 users, 28-min', type: 'info' },
-        { text: '    average session, 76% quiz completion, support requests -30%', type: 'info' },
+        { text: '    average session, support requests -30%', type: 'info' },
         { text: '  • 75-slide hands-on training deck on all 5 extension points', type: 'info' },
         { text: '' },
         { text: '  ── Building on the Claude Platform ──', type: 'accent' },
