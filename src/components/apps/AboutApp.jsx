@@ -79,7 +79,7 @@ function AboutApp() {
           <p className="text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
             A decade of improv training at Chicago's Second City and iO Theater shapes how I
             explain technical ideas to business and technical audiences, and how I coach other
-            people to demo. I have a B.S. in Communication and Media Studies from Georgia State and twelve Anthropic
+            people to demo. I have a B.S. in Communication and Media Studies from Georgia State and thirteen Anthropic
             certifications, and I'm an extreme extrovert who goes deep on everything that catches
             my curiosity. I'm from Atlanta, Chicago holds my heart, and I'm now soaking up
             everything California has to offer with my fianc&eacute;e Avery Wine and our son,

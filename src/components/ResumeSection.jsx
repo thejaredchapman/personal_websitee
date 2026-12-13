@@ -4,7 +4,7 @@ function ResumeSection() {
   const [sectionRef, isVisible] = useScrollAnimation({ threshold: 0.05 })
   const [expRef, visibleExp] = useStaggerAnimation(4, { baseDelay: 200 })
   const [eduRef, visibleEdu] = useStaggerAnimation(2, { baseDelay: 150 })
-  const [certRef, visibleCerts] = useStaggerAnimation(13, { baseDelay: 150 })
+  const [certRef, visibleCerts] = useStaggerAnimation(14, { baseDelay: 150 })
   const [skillsRef, visibleSkills] = useStaggerAnimation(38, { baseDelay: 40 })
 
   const experience = [
@@ -70,6 +70,7 @@ function ResumeSection() {
     { name: 'Claude Code 101', org: 'Anthropic', year: '2026' },
     { name: 'Claude 101', org: 'Anthropic', year: '2026' },
     { name: 'AI Fluency: Framework & Foundations', org: 'Anthropic', year: '2026' },
+    { name: 'Teaching AI Fluency', org: 'Anthropic', year: '2026' },
     { name: 'Introduction to Agent Skills', org: 'Anthropic', year: '2026' },
     { name: 'Introduction to Claude Cowork', org: 'Anthropic', year: '2026' },
     { name: 'Introduction to Subagents', org: 'Anthropic', year: '2026' },
