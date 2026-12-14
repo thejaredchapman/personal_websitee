@@ -4,6 +4,7 @@ import LabApp from '../../components/apps/LabApp'
 import { TALES } from '../../lab/storybook'
 import { SCENARIOS } from '../../lab/scenarios'
 import { rumour, weather } from '../../lab/book'
+import { ASK, SETUP, THINK } from '../../lab/think'
 
 const click = (name) => fireEvent.click(screen.getByRole('button', { name }))
 const read = (tale, good) => {
@@ -31,6 +32,40 @@ describe('storybook', () => {
     }
   })
 
+  it('guides every decision with a paragraph that does not hand over the answer', () => {
+    for (const tale of TALES) {
+      expect(THINK[tale.id]).toHaveLength(tale.pages.length)
+      tale.pages.forEach((page, i) => {
+        const paragraph = THINK[tale.id][i]
+        expect(paragraph.split(/(?<=[.?!])\s+/).length).toBeGreaterThanOrEqual(10)
+        for (const choice of page.choices) {
+          expect(paragraph).not.toContain(choice.label)
+          expect(paragraph).not.toContain(choice.then)
+        }
+        expect(paragraph).not.toMatch(/the (right|best|correct) (choice|answer)|you should (choose|pick)/i)
+      })
+    }
+  })
+
+  it('asks its own question before every decision', () => {
+    const asks = TALES.flatMap((tale) => {
+      expect(ASK[tale.id]).toHaveLength(tale.pages.length)
+      return ASK[tale.id]
+    })
+    for (const ask of asks) expect(ask).toMatch(/^Which .+ do you think .+\?$/)
+    expect(new Set(asks).size).toBe(asks.length)
+  })
+
+  it('sets the scene for every decision in three sentences', () => {
+    for (const tale of TALES) {
+      expect(SETUP[tale.id]).toHaveLength(tale.pages.length)
+      tale.pages.forEach((page, i) => {
+        expect(SETUP[tale.id][i].split(/(?<!Dr\.)(?<=[.?!])\s+/)).toHaveLength(3)
+        for (const choice of page.choices) expect(SETUP[tale.id][i]).not.toContain(choice.label)
+      })
+    }
+  })
+
   it('turns choices into weather and word of mouth', () => {
     const [a, b] = TALES
     const good = a.pages.map((p) => p.choices.findIndex((c) => c.good))
@@ -45,7 +80,7 @@ describe('storybook', () => {
     it(`reads all five tales and retells the week (${good ? 'careful' : 'hasty'} reader)`, () => {
       render(<LabApp />)
       click(/Read the storybook/)
-      TALES.forEach((tale) => { read(tale, good); click('Visit another place') })
+      TALES.forEach((tale) => { read(tale, good); click('Pick another story') })
       click('Tell the story of my week')
       for (const tale of TALES) {
         expect(document.body.textContent).toContain(tale.endings[good ? 'bright' : 'stormy'])
@@ -54,6 +89,41 @@ describe('storybook', () => {
       expect(document.body.textContent).not.toMatch(/incorrect|well done|you scored/i)
     })
   }
+
+  it('lets a reader retry a page and go back one', () => {
+    render(<LabApp />)
+    click(/Read the storybook/)
+    const [a] = TALES
+    const [first, second] = a.pages[0].choices
+    click(`Open ${a.title}`)
+    click(first.label)
+    click('Try this page again')
+    click(second.label)
+    expect(document.body.textContent).toContain(second.then)
+    expect(document.body.textContent).not.toContain(first.then)
+    click('Turn the page')
+    click('← Back a page')
+    expect(document.body.textContent).toContain(second.then)
+  })
+
+  it('ends each tale with a sheet, answers on request and a way onward', () => {
+    render(<LabApp />)
+    click(/Read the storybook/)
+    const [a, b] = TALES
+    read(a, false)
+    expect(document.body.textContent).toContain('Your sheet')
+    expect(document.body.textContent).not.toContain('Stronger choice')
+    click('Show the answers')
+    for (const page of a.pages) expect(document.body.textContent).toContain(`Stronger choice: ${page.choices.find((c) => c.good).label}`)
+    const day = a.pages[1].day
+    click(`Try ${day} again`)
+    click(a.pages[1].choices.find((c) => c.good).label)
+    for (let i = 1; i < a.pages.length; i++) click('Turn the page')
+    click('Show the answers')
+    expect(document.body.textContent).toContain('You chose the stronger path here.')
+    click(`Next story: ${b.title}`)
+    expect(document.body.textContent).toContain(b.pages[0].text)
+  })
 
   it('lets a reader leave a tale halfway and come back to the same page', () => {
     render(<LabApp />)

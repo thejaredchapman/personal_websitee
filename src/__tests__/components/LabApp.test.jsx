@@ -27,8 +27,10 @@ describe('hidden lab', () => {
     render(<WindowProvider><Desktop /></WindowProvider>)
     type('help')
     expect(screen.queryByText('lab window open')).toBeNull()
-    expect(document.body.textContent).not.toContain('dispatch')
+    expect(document.body.textContent).not.toContain('friday')
     type('dispatch')
+    expect(screen.queryByText('lab window open')).toBeNull()
+    type('friday')
     expect(screen.getByText('lab window open')).toBeInTheDocument()
   })
 

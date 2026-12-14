@@ -356,7 +356,7 @@ function processCommand(input) {
     ],
     nano: () => [{ text: '  This is a website, not your terminal.', type: 'dim' }],
     // Hidden: deliberately left out of help and Tab completion.
-    dispatch: () => [
+    friday: () => [
       { text: '__LAB__', type: 'system' },
       { text: '  Opening Five days to Friday...', type: 'accent' },
     ],

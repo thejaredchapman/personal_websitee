@@ -27,6 +27,15 @@
 .book-choice:focus-visible, .book-back:focus-visible, .book-door:focus-visible { outline: 4px solid #ffbe0b; outline-offset: 3px; }
 .book-then { display: flex; flex-direction: column; gap: 10px; animation: fdf-in 0.35s ease both; }
 .book-you { align-self: flex-end; max-width: 92%; background: var(--c); color: #fff; border-radius: 18px 18px 4px 18px; padding: 10px 16px; font-size: 15px; }
+.book-think { background: color-mix(in srgb, var(--c) 8%, var(--sheet)); border-radius: 14px; padding: 2px 16px; }
+.fdf .book-think summary { min-height: 48px; font-weight: 700; }
+.book-think p { padding-bottom: 14px; }
+.book-ask { font: 700 18px/1.4 var(--display); margin-top: 6px; }
+.book-setup { color: var(--soft); border-left: 4px solid var(--c); padding-left: 12px; }
+.book-nav { display: flex; flex-wrap: wrap; gap: 6px 20px; }
+.book-sheet { display: flex; flex-direction: column; gap: 14px; margin: 0; padding: 0; list-style: none; }
+.book-sheet li { display: flex; flex-direction: column; gap: 6px; padding-top: 14px; border-top: 2px dashed color-mix(in srgb, var(--c) 45%, transparent); }
+.book-answer { background: color-mix(in srgb, #2fa45c 20%, var(--sheet)); border-radius: 12px; padding: 10px 14px; font-weight: 700; }
 .book-fine { font-size: 12px; color: var(--soft); }
 .book-art, .book-text { animation: fdf-in 0.3s ease both; }
 

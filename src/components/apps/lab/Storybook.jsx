@@ -1,10 +1,59 @@
 import { useEffect, useRef, useState } from 'react'
 import { TALES } from '../../../lab/storybook'
 import { finished, results, retell, rumour, weather } from '../../../lab/book'
+import { ASK, SETUP, THINK } from '../../../lab/think'
 import Scene from './Scene'
 import './storybook.css'
 
 const WEATHER = { dawn: 'Not yet visited', bright: 'Sunny', cloudy: 'Cloudy', stormy: 'Stormy' }
+
+function CopyButton({ label, text }) {
+  const [message, setMessage] = useState('')
+  const copy = () => Promise.resolve(navigator.clipboard?.writeText(text) ?? Promise.reject(new Error('no clipboard')))
+    .then(() => setMessage('Copied. Tell it in your own words.'), () => setMessage('Could not copy. Press and hold the text to select it.'))
+  return (
+    <>
+      <button type="button" className="book-choice" onClick={copy}>{label}</button>
+      <p role="status">{message}</p>
+    </>
+  )
+}
+
+// The end of one tale: the reader's story, a sheet of their choices, and the answers if they ask.
+function Sheet({ tale, picks, onRedo }) {
+  const [reveal, setReveal] = useState(false)
+  const told = retell(tale, picks)
+  const rows = tale.pages.map((page, i) => ({ page, picked: page.choices[picks[i]], stronger: page.choices.find((choice) => choice.good) }))
+  const text = [
+    `${tale.title} (${tale.company})`,
+    `${told.story} ${told.ending}`,
+    `What stayed with me: ${told.moral}`,
+    ...rows.map(({ page, picked, stronger }) => `${page.day}\nI chose: ${picked.label}\nWhat happened: ${picked.then}${reveal ? `\nStronger choice: ${stronger.label}` : ''}`),
+  ].join('\n\n')
+
+  return (
+    <>
+      <p className="book-prose">{`${told.story} ${told.ending}`}</p>
+      <p className="book-rumour">{`What stayed with me: ${told.moral}`}</p>
+      <h3>Your sheet</h3>
+      <button type="button" className="book-choice" aria-pressed={reveal} onClick={() => setReveal(!reveal)}>{reveal ? 'Hide the answers' : 'Show the answers'}</button>
+      <ol className="book-sheet">
+        {rows.map(({ page, picked, stronger }, i) => (
+          <li key={page.day}>
+            <p className="book-day">{page.day}</p>
+            <p><strong>You chose:</strong> {picked.label}</p>
+            <p>{picked.then}</p>
+            {reveal && (
+              <p className="book-answer">{picked.good ? 'You chose the stronger path here.' : `Stronger choice: ${stronger.label}`}</p>
+            )}
+            <button type="button" className="book-back" onClick={() => onRedo(i)}>{`Try ${page.day} again`}</button>
+          </li>
+        ))}
+      </ol>
+      <CopyButton label="Copy my sheet" text={text} />
+    </>
+  )
+}
 
 function Shelf({ book, onOpen, onTell }) {
   const done = TALES.filter((t) => finished(t, book[t.id])).length
@@ -34,10 +83,11 @@ function Shelf({ book, onOpen, onTell }) {
   )
 }
 
-function Tale({ tale, book, onPick, onAgain, onShelf, onTell }) {
+function Tale({ tale, book, onPick, onAgain, onShelf, onTell, onOpen }) {
   const picks = book[tale.id] ?? []
   const [page, setPage] = useState(Math.min(picks.length, tale.pages.length - 1))
   const [closed, setClosed] = useState(finished(tale, picks))
+  const [retrying, setRetrying] = useState(false)
   const top = useRef(null)
   useEffect(() => {
     const box = top.current?.closest('.os-window-content, .overflow-auto, .overflow-y-auto')
@@ -47,21 +97,31 @@ function Tale({ tale, book, onPick, onAgain, onShelf, onTell }) {
   const sky = weather(tale, picks)
   const here = tale.pages[page]
   const picked = picks[page] === undefined ? null : here.choices[picks[page]]
+  const choosing = !picked || retrying
   const before = page > 0 ? tale.pages[page - 1].after[results(tale, picks)[page - 1] ? 0 : 1] : null
   const word = page === tale.pages.length - 1 ? rumour(TALES, book, tale) : null
+  const next = TALES[(TALES.indexOf(tale) + 1) % TALES.length]
+
+  const goTo = (n) => { setPage(n); setClosed(false); setRetrying(false) }
+  const redo = (n) => { goTo(n); setRetrying(true) }
+  const pick = (n) => { onPick(page, n); setRetrying(false) }
 
   return (
     <article ref={top} className="book-page" data-tale={tale.id}>
-      <button type="button" className="book-back" onClick={onShelf}>← All five places</button>
+      <div className="book-nav">
+        {(page > 0 || closed) && <button type="button" className="book-back" onClick={() => goTo(closed ? tale.pages.length - 1 : page - 1)}>← Back a page</button>}
+        <button type="button" className="book-back" onClick={onShelf}>← All five places</button>
+      </div>
       <Scene id={tale.id} sky={sky} label={`${tale.company}, ${WEATHER[sky].toLowerCase()}`} />
       {closed ? (
         <div className="book-text">
           <p className="book-day">The end of this tale</p>
           <h3>{tale.title}</h3>
-          <p>{tale.endings[sky]}</p>
-          <button type="button" className="book-choice" onClick={onShelf}>Visit another place</button>
+          <Sheet tale={tale} picks={picks} onRedo={redo} />
+          <button type="button" className="book-choice book-turn" onClick={() => onOpen(next.id)}>{`Next story: ${next.title}`}</button>
+          <button type="button" className="book-choice" onClick={onShelf}>Pick another story</button>
           <button type="button" className="book-choice" onClick={onTell}>Tell my story so far</button>
-          <button type="button" className="book-back" onClick={() => { onAgain(); setPage(0); setClosed(false) }}>Live this week differently</button>
+          <button type="button" className="book-back" onClick={() => { onAgain(); goTo(0) }}>Start this story over</button>
         </div>
       ) : (
         <div className="book-text">
@@ -70,19 +130,34 @@ function Tale({ tale, book, onPick, onAgain, onShelf, onTell }) {
           <p className="book-people">{`With ${tale.people}`}</p>
           {before && <p>{before}</p>}
           {word && <p className="book-rumour">{word}</p>}
+          <p className="book-setup">{SETUP[tale.id][page]}</p>
           <p className="book-prose">{here.text}</p>
-          {!picked && here.choices.map((choice, n) => (
-            <button key={choice.label} type="button" className="book-choice" onClick={() => onPick(n)}>{choice.label}</button>
-          ))}
+          {choosing && (
+            <>
+              <details key={page} className="book-think">
+                <summary>Think it over</summary>
+                <p>{THINK[tale.id][page]}</p>
+              </details>
+              <p className="book-ask">{ASK[tale.id][page]}</p>
+              {here.choices.map((choice, n) => (
+                <button key={choice.label} type="button" className="book-choice" onClick={() => pick(n)}>{choice.label}</button>
+              ))}
+            </>
+          )}
           <div role="status" aria-live="polite">
-            {picked && (
+            {!choosing && (
               <div className="book-then">
                 <p className="book-you">{picked.label}</p>
                 <p>{picked.then}</p>
               </div>
             )}
           </div>
-          {picked && <button type="button" className="book-choice book-turn" onClick={() => (page === tale.pages.length - 1 ? setClosed(true) : setPage(page + 1))}>Turn the page</button>}
+          {!choosing && (
+            <>
+              <button type="button" className="book-choice book-turn" onClick={() => (page === tale.pages.length - 1 ? setClosed(true) : goTo(page + 1))}>Turn the page</button>
+              <button type="button" className="book-choice" onClick={() => setRetrying(true)}>Try this page again</button>
+            </>
+          )}
         </div>
       )}
     </article>
@@ -91,10 +166,7 @@ function Tale({ tale, book, onPick, onAgain, onShelf, onTell }) {
 
 function Telling({ book, onShelf }) {
   const told = TALES.filter((t) => finished(t, book[t.id])).map((t) => ({ id: t.id, ...retell(t, book[t.id]) }))
-  const [copied, setCopied] = useState('')
   const text = told.map((t) => `${t.title} (${t.company})\n${t.story} ${t.ending}\nWhat stayed with me: ${t.moral}`).join('\n\n')
-  const copy = () => Promise.resolve(navigator.clipboard?.writeText(text) ?? Promise.reject(new Error('no clipboard')))
-    .then(() => setCopied('Copied. Tell it in your own words.'), () => setCopied('Could not copy. Press and hold the text to select it.'))
 
   return (
     <article className="book-page">
@@ -109,8 +181,7 @@ function Telling({ book, onShelf }) {
           <p className="book-rumour">{`What stayed with me: ${t.moral}`}</p>
         </section>
       ))}
-      <button type="button" className="book-choice" onClick={copy}>Copy my story</button>
-      <p role="status">{copied}</p>
+      <CopyButton label="Copy my story" text={text} />
     </article>
   )
 }
@@ -136,7 +207,12 @@ export default function Storybook({ book, setBook, onExit }) {
           book={book}
           onShelf={shelf}
           onTell={() => setView('telling')}
-          onPick={(n) => setBook((b) => ({ ...b, [tale.id]: [...(b[tale.id] ?? []), n] }))}
+          onOpen={setView}
+          onPick={(page, n) => setBook((b) => {
+            const picks = [...(b[tale.id] ?? [])]
+            picks[page] = n
+            return { ...b, [tale.id]: picks }
+          })}
           onAgain={() => setBook((b) => ({ ...b, [tale.id]: [] }))}
         />
       )}
