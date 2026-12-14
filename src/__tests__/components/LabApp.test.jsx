@@ -39,6 +39,7 @@ describe('hidden lab', () => {
 
   // Plays a week through. "strong" picks every good move; otherwise every weak one.
   function playWeek(s, strong) {
+    click('Live one week')
     click(`Play ${s.company}`)
     answerAll(s, 'before')
     click('Continue to Tuesday →')
@@ -60,6 +61,15 @@ describe('hidden lab', () => {
     click('Continue to the outcome →')
   }
 
+  it('opens on a splash that asks which journey to take', () => {
+    render(<LabApp />)
+    expect(screen.getByRole('heading', { name: 'Which journey do you want to go on?' })).toBeInTheDocument()
+    for (const name of ['Read the storybook', 'Live one week', 'Study the answers', 'Test yourself']) {
+      click(name)
+      click(/All journeys/)
+    }
+  })
+
   it.each(SCENARIOS)('$company: strong choices win the pilot', (s) => {
     render(<LabApp />)
     playWeek(s, true)
@@ -79,7 +89,7 @@ describe('hidden lab', () => {
 
   it('scores a test, explains misses and offers a retry', () => {
     render(<LabApp />)
-    click('Start a test')
+    click('Test yourself')
     click('Practise: Guardrails')
     for (let i = 0; i < 6; i++) {
       const item = BANK.find((q) => screen.queryByText(q.q))

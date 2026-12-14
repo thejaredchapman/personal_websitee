@@ -15,7 +15,7 @@ export default function Study({ onExit }) {
     <>
       <div className="fdf-between">
         <h3>Study the answers</h3>
-        <Button variant="ghost" onClick={onExit}>All scenarios</Button>
+        <Button variant="ghost" onClick={onExit}>All journeys</Button>
       </div>
       <p className="fdf-soft">No story and no score. Read each question and its answer in everyday words.</p>
       <div className="fdf-row">

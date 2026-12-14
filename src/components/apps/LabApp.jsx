@@ -3,34 +3,54 @@ import { SCENARIOS } from '../../lab/scenarios'
 import Story from './lab/Story'
 import SelfTest from './lab/SelfTest'
 import Study from './lab/Study'
+import Storybook from './lab/Storybook'
 import { Button } from './lab/ui'
 import './lab/lab.css'
 
 const TABS = { brindlecask: '#2f5f8f', fernlight: '#1f7a63', oakspur: '#8a4b2a', marigold: '#9a6a00', bramblegate: '#6d4a8f' }
 
+const JOURNEYS = [
+  ['book', 'Read the storybook', 'Five places, one week, and your choices change how it ends.'],
+  ['weeks', 'Live one week', 'Pick a customer and work from Monday to the Friday demo.'],
+  ['study', 'Study the answers', 'Plain words, no story.'],
+  ['test', 'Test yourself', 'Questions across five skills, with your score for each.'],
+]
+
 export default function LabApp() {
-  const [view, setView] = useState(null) // null, 'study', 'test' or a scenario ID
+  const [view, setView] = useState(null) // null is the splash; else 'book', 'weeks', 'study', 'test' or a scenario ID
   const [run, setRun] = useState(0)
   const [results, setResults] = useState({}) // scenario ID -> best score of 5
   const [best, setBest] = useState(null)
+  const [book, setBook] = useState({}) // tale ID -> choices made, kept while the window is open
   const scenario = SCENARIOS.find((s) => s.id === view)
   const home = () => setView(null)
+  const weeks = () => setView('weeks')
 
   return (
-    <div className="fdf">
+    <div className={view === null ? 'fdf fdf-splash' : 'fdf'}>
       <div className="fdf-page">
         {view === null && (
           <>
+            <h2>Which journey do you want to go on?</h2>
+            <p>One customer, one vague ask, and a Friday that is coming fast.</p>
+            {JOURNEYS.map(([id, name, about]) => (
+              <button key={id} type="button" className="fdf-journey" onClick={() => setView(id)} aria-label={name}>
+                <strong>{name}</strong>
+                <span>{about}</span>
+              </button>
+            ))}
+            <p className="fdf-small">All companies and people are fictional. Replies are scripted, no AI is called, and this has not been taught or piloted. Your answers stay in this window and are not sent or saved.</p>
+          </>
+        )}
+
+        {view === 'weeks' && (
+          <>
+            <Button variant="ghost" onClick={home}>← All journeys</Button>
             <header className="fdf-stack">
               <p className="fdf-kicker">A week in sales engineering</p>
               <h2>Five days to Friday</h2>
               <p className="fdf-lede">A customer sends one vague line on Monday. You demo on Friday. What you ask, build and promise in between decides how it goes.</p>
-              <p className="fdf-fine">All companies and people are fictional. Replies are scripted, no AI is called, and this has not been taught or piloted.</p>
             </header>
-            <div className="fdf-row">
-              <Button variant="primary" onClick={() => setView('study')}>Study the answers</Button>
-              <span className="fdf-fine">Plain words, no story.</span>
-            </div>
             {SCENARIOS.map((s) => (
               <section key={s.id} className="fdf-account" style={{ '--tab': TABS[s.id] }}>
                 <span className="fdf-face" aria-hidden="true">{s.company[0]}</span>
@@ -45,15 +65,6 @@ export default function LabApp() {
                 </div>
               </section>
             ))}
-            <section className="fdf-exam">
-              <h3>Test yourself</h3>
-              <p className="fdf-fine">Freshly worded questions across five skills, with your score for each.</p>
-              <div className="fdf-row">
-                <Button onClick={() => setView('test')}>Start a test</Button>
-                {best && <span className="fdf-fine">{`Last score: ${best}`}</span>}
-              </div>
-            </section>
-            <p className="fdf-fine">Your answers and scores stay in this window. The lab does not send or save them.</p>
           </>
         )}
 
@@ -62,14 +73,15 @@ export default function LabApp() {
             <Story
               key={`${scenario.id}-${run}`}
               scenario={scenario}
-              onExit={home}
+              onExit={weeks}
               onRestart={() => setRun(run + 1)}
               onFinish={(score) => setResults((r) => ({ ...r, [scenario.id]: Math.max(score, r[scenario.id] ?? 0) }))}
             />
           </div>
         )}
+        {view === 'book' && <Storybook book={book} setBook={setBook} onExit={home} />}
         {view === 'study' && <Study onExit={home} />}
-        {view === 'test' && <SelfTest onExit={home} onFinish={(right, of) => setBest(`${right} of ${of}`)} />}
+        {view === 'test' && <SelfTest last={best} onExit={home} onFinish={(right, of) => setBest(`${right} of ${of}`)} />}
       </div>
     </div>
   )

@@ -5,7 +5,7 @@ import { Button, Card } from './ui'
 
 const deal = (items) => shuffle(items).map((item) => ({ ...item, options: optionsFor(item) }))
 
-export default function SelfTest({ onExit, onFinish }) {
+export default function SelfTest({ last, onExit, onFinish }) {
   const [round, setRound] = useState(null) // { items, index, picks }
 
   const start = (items) => setRound({ items: deal(items), index: 0, picks: [] })
@@ -15,12 +15,13 @@ export default function SelfTest({ onExit, onFinish }) {
       <>
         <p className="fdf-kicker">No hints</p>
         <h3>Test yourself</h3>
+        {last && <p className="fdf-soft">{`Last score: ${last}`}</p>}
         <p>{`One question at a time, no hints. You see why after each answer. There are ${BANK.length} questions across ${SKILLS.length} skills.`}</p>
         <div className="fdf-row">
           <Button variant="primary" onClick={() => start(shuffle(BANK).slice(0, 10))}>Quick test: 10 questions</Button>
           <Button onClick={() => start(BANK)}>{`Full test: all ${BANK.length}`}</Button>
           {SKILLS.map((skill) => <Button key={skill} onClick={() => start(BANK.filter((item) => item.skill === skill))}>{`Practise: ${skill}`}</Button>)}
-          <Button variant="ghost" onClick={onExit}>All scenarios</Button>
+          <Button variant="ghost" onClick={onExit}>All journeys</Button>
         </div>
       </>
     )
@@ -50,7 +51,7 @@ export default function SelfTest({ onExit, onFinish }) {
         <div className="fdf-row">
           {missed.length > 0 && <Button variant="primary" onClick={() => start(missed)}>{`Retry the ${missed.length} you missed`}</Button>}
           <Button onClick={() => setRound(null)}>Choose another test</Button>
-          <Button onClick={onExit}>All scenarios</Button>
+          <Button onClick={onExit}>All journeys</Button>
         </div>
       </>
     )

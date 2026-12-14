@@ -1,0 +1,38 @@
+/* Phone first: one column, big targets. Wider windows only get more room. */
+.book { display: flex; flex-direction: column; gap: 16px; font-size: 17px; line-height: 1.55; }
+.book [data-tale="brindlecask"] { --c: #1d63c4; }
+.book [data-tale="fernlight"] { --c: #00806f; }
+.book [data-tale="oakspur"] { --c: #7328d6; }
+.book [data-tale="marigold"] { --c: #c62a63; }
+.book [data-tale="bramblegate"] { --c: #b4303f; }
+.book-cover { background: linear-gradient(140deg, #3a0ca3, #c9184a 55%, #ff8500); color: #fff; border-radius: 22px; padding: 24px 20px; display: flex; flex-direction: column; gap: 10px; }
+.fdf .book-cover h2 { font-size: 38px; }
+.book-art { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: 18px; }
+.book-door { display: flex; flex-direction: column; width: 100%; padding: 0; border: 0; border-radius: 20px; overflow: hidden; background: var(--c); color: #fff; cursor: pointer; text-align: left; font: inherit; }
+.book-door .book-art { border-radius: 0; }
+.book-door-text { display: flex; flex-direction: column; gap: 4px; padding: 14px 18px 18px; }
+.book-door-text strong { font: 700 21px/1.2 var(--display); }
+.book-chip { align-self: flex-start; margin-top: 6px; padding: 4px 12px; border-radius: 999px; background: #fff; color: #17202b; font-size: 13px; font-weight: 700; }
+.book-page { display: flex; flex-direction: column; gap: 14px; }
+.book-text { display: flex; flex-direction: column; gap: 12px; background: var(--sheet); border-top: 8px solid var(--c); border-radius: 20px; padding: 18px; }
+.book-text h3, .fdf .book-title { font-size: 24px; }
+.book-day { font: 700 13px/1.3 var(--body); color: var(--ink); background: color-mix(in srgb, var(--c) 18%, var(--sheet)); align-self: flex-start; padding: 5px 12px; border-radius: 999px; }
+.book-people { color: var(--soft); font-size: 14px; }
+.book-prose { font-family: var(--display); font-size: 19px; line-height: 1.6; }
+.book-rumour { background: color-mix(in srgb, #ffbe0b 28%, var(--sheet)); border-radius: 12px; padding: 10px 14px; }
+.book-choice { width: 100%; min-height: 60px; padding: 12px 18px; border-radius: 16px; border: 2.5px solid var(--c, #3a0ca3); background: color-mix(in srgb, var(--c, #7328d6) 9%, var(--sheet)); color: var(--ink); font: 600 16px/1.4 var(--body); text-align: left; cursor: pointer; transition: transform 0.12s ease; }
+.book-choice:active { transform: scale(0.98); }
+.book-turn { background: var(--c); color: #fff; text-align: center; }
+.book-back { align-self: flex-start; min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--ink); font: 700 15px var(--body); cursor: pointer; }
+.book-choice:focus-visible, .book-back:focus-visible, .book-door:focus-visible { outline: 4px solid #ffbe0b; outline-offset: 3px; }
+.book-then { display: flex; flex-direction: column; gap: 10px; animation: fdf-in 0.35s ease both; }
+.book-you { align-self: flex-end; max-width: 92%; background: var(--c); color: #fff; border-radius: 18px 18px 4px 18px; padding: 10px 16px; font-size: 15px; }
+.book-fine { font-size: 12px; color: var(--soft); }
+.book-art, .book-text { animation: fdf-in 0.3s ease both; }
+
+@container (min-width: 620px) {
+  .book-door { flex-direction: row; align-items: stretch; }
+  .book-door .book-art { width: 46%; aspect-ratio: auto; }
+  .book-door-text { justify-content: center; }
+  .book-page > .book-art { width: 100%; max-width: 480px; align-self: center; }
+}
