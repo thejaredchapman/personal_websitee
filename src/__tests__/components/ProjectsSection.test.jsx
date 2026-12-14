@@ -47,10 +47,10 @@ describe('ProjectsSection — main projects', () => {
     })
   }
 
-  it('renders 19 "Visit Project" CTAs', () => {
+  it('renders 20 "Visit Project" CTAs', () => {
     render(<ProjectsSection />)
     const ctaLinks = screen.getAllByText('Visit Project')
-    expect(ctaLinks.length).toBe(19)
+    expect(ctaLinks.length).toBe(20)
   })
 
   it('main project links open in a new tab', () => {

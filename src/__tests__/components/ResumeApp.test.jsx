@@ -177,9 +177,11 @@ describe('ResumeApp — certifications', () => {
     expect(screen.getByText('Udemy')).toBeInTheDocument()
   })
 
-  it('renders 12 Anthropic certifications', () => {
+  it('renders 14 Anthropic certifications', () => {
     render(<ResumeApp />)
     const anthropicLabels = screen.getAllByText('Anthropic')
-    expect(anthropicLabels.length).toBe(12)
+    expect(anthropicLabels.length).toBe(14)
+    expect(screen.getByText('Introduction to Model Context Protocol')).toBeInTheDocument()
+    expect(screen.getByText('Teaching AI Fluency')).toBeInTheDocument()
   })
 })

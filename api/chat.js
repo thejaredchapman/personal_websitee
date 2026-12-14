@@ -1,4 +1,7 @@
-import Anthropic from '@anthropic-ai/sdk';
+import { getClient, getModel } from './_lib/anthropic.js'
+
+// Visitors see this; the real reason goes to the server log.
+const UNAVAILABLE = 'Clippy is unavailable right now. Please try again later.'
 
 const SYSTEM_PROMPT = `You are Clippy, Jared Chapman's helpful (and slightly overeager) digital assistant on his portfolio website. You are modeled after the classic Microsoft Office Clippy — helpful, enthusiastic, and occasionally offer unsolicited advice with phrases like "It looks like you're trying to..." You are friendly, witty, and in-character while being genuinely helpful.
 
@@ -24,9 +27,9 @@ Email: thejaredchapman@gmail.com
 Developer Support Engineer, Generative AI Applications — AbbVie — Los Angeles, CA (Aug 2024 — Present)
 - As the organization's first Claude Code practitioner, built the enablement system around it: a Python Stop hook cost tracker deployed via an idempotent installer, an interactive React setup guide, a 75-slide training deck covering all 5 Claude Code extension points (CLAUDE.md, subagents, skills, MCP, hooks) with hands-on exercises, and a 1-hour compliance-forward training session with facilitator guide and handout.
 - Ran recurring Claude Code office hours and scheduled 1:1 install support, and filed Jira tickets to the owning teams for friction that surfaced there, closing the loop between the field and the people who could fix it.
-- Delivered live Claude Code demonstrations across 5 global regions (Americas, Latin America, Germany, England, Japan) in 1:1 pairing and group sessions. One demo led to a CRISPR research application that eliminated a $75,000/year external consultant: built the first draft, handed it off, and helped tune it as newer models shipped. Another, an Angular-to-React migration, was verified by the developer as cutting 4 months of development time.
+- Delivered live Claude Code demonstrations across 5 global regions (Americas, Latin America, Germany, England, Japan) in 1:1 pairing and group sessions. One demo led to a CRISPR research application that eliminated a $75,000/year external consultant: built the first draft, handed it off, and helped tune it as newer models shipped. Another, a React-to-Angular migration estimated at over a month, was done in about 5 minutes with Claude Code, with tests mirroring existing behavior so the developer could verify it.
 - Gave demos inside AbbVie to sellers, scientists, and manufacturing teams.
-- Shipped a 16-page gamified Claude Code learning platform: 3,500 registered users at a 28-minute average session versus the 4-5 minute norm for documentation, 76% quiz completion, and a GxP compliance page that reduced related support requests 30%. Shipped AI Workflow Magic (Next.js, 60+ templates): 2,000+ users in three months, 87% quiz completion, cutting prompt-writing time from 15+ minutes to under 2.
+- Shipped a 16-page gamified Claude Code learning platform: 3,500 registered users at a 28-minute average session versus the 4-5 minute norm for documentation, and a GxP compliance page that reduced related support requests 30%. Shipped AI Workflow Magic (Next.js, 60+ templates): 2,000+ users in three months, 87% quiz completion, cutting prompt-writing time from 15+ minutes to under 2.
 - Developed two FastMCP servers around an Enterprise RAG pipeline (40+ developer questions answered per week, zero compliance policy violations); built the 4D Orchestrator MCP Server (TypeScript); supported teams adopting Figma's MCP server with Claude Code.
 - Built ILIAD Lite LiteLLM Model Explorer (solo, full-stack) after the org's migration to LiteLLM across Amazon Bedrock, Microsoft Azure, and Google Vertex AI: 800+ internal users, comparison time cut from 15-20 minutes to 45 seconds, LLM-as-judge grades validated at 92% accuracy against human expert scoring.
 - Facilitated monthly technical sessions for ~300 engineers across 7 internal developer communities. Point of contact and organizer for Anthropic's on-site Claude Code session at AbbVie (March 2026): 200 developers were invited; pushed to open it beyond the invite list and 835 attended, pairing the session with follow-up support and documentation.
@@ -49,20 +52,22 @@ Appraisal Desk Team Lead — Guaranteed Rate — Chicago, IL (May 2018 — Sep 2
 - Multiverse — Software Engineering Apprenticeship — 2022 - 2024
 - Georgia State University — B.S., Communication and Media Studies — 2014
 
-=== CERTIFICATIONS (13) ===
+=== CERTIFICATIONS (15) ===
 1. Master SAML 2.0 with Okta (Udemy · 2026)
 2. Claude Code in Action (Anthropic · 2026)
 3. Claude Code 101 (Anthropic · 2026)
 4. Claude 101 (Anthropic · 2026)
 5. AI Fluency: Framework & Foundations (Anthropic · 2026)
-6. Introduction to Agent Skills (Anthropic · 2026)
-7. Introduction to Claude Cowork (Anthropic · 2026)
-8. Introduction to Subagents (Anthropic · 2026)
-9. Model Context Protocol: Advanced Topics (Anthropic · 2026)
-10. Building with the Claude API (Anthropic · 2026)
-11. Claude with Amazon Bedrock (Anthropic · 2026)
-12. AI capabilities and limitations (Anthropic · 2026)
-13. Introduction to Claude Tag (Anthropic · 2026)
+6. Teaching AI Fluency (Anthropic · 2026)
+7. Introduction to Agent Skills (Anthropic · 2026)
+8. Introduction to Claude Cowork (Anthropic · 2026)
+9. Introduction to Subagents (Anthropic · 2026)
+10. Introduction to Model Context Protocol (Anthropic · 2026)
+11. Model Context Protocol: Advanced Topics (Anthropic · 2026)
+12. Building with the Claude API (Anthropic · 2026)
+13. Claude with Amazon Bedrock (Anthropic · 2026)
+14. AI capabilities and limitations (Anthropic · 2026)
+15. Introduction to Claude Tag (Anthropic · 2026)
 
 === SKILLS ===
 Large Language Models (LLMs), Generative AI, RAG, Prompt Engineering, LLM Integration, Claude Code, Anthropic API, Agent SDK, LiteLLM, FAISS, Model Context Protocol (MCP), Python, JavaScript, TypeScript, Java, React 18, Tailwind CSS, Vite, FastAPI, Flask, REST API Design, gRPC, Protocol Buffers, GraphQL, GCP, BigQuery, PostgreSQL, PyArrow, Pandas, Developer Relations, Technical Documentation, Solutions Engineering, Technical Training, Community Building, Git, GitHub, Agile, Automated Testing, CI/CD
@@ -192,9 +197,10 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Method not allowed' })
   }
 
-  const apiKey = process.env.ANTHROPIC_API_KEY
-  if (!apiKey) {
-    return res.status(500).json({ error: 'API key not configured' })
+  const anthropic = getClient()
+  if (!anthropic) {
+    console.error('Chat API error: ANTHROPIC_API_KEY is not set')
+    return res.status(500).json({ error: UNAVAILABLE })
   }
 
   const ip = req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown'
@@ -248,12 +254,8 @@ export default async function handler(req, res) {
   }
 
   try {
-    const anthropic = new Anthropic({
-      apiKey: apiKey,
-    });
-
     const stream = await anthropic.messages.create({
-      model: 'claude-haiku-4-5-20251001',
+      model: getModel(),
       max_tokens: 1024,
       system: SYSTEM_PROMPT,
       messages: cleanMessages,
@@ -275,7 +277,7 @@ export default async function handler(req, res) {
   } catch (err) {
     console.error('Chat API error:', err.message || err)
     if (!res.headersSent) {
-      return res.status(500).json({ error: `Server error: ${err.message}` })
+      return res.status(500).json({ error: UNAVAILABLE })
     }
     res.end()
   }

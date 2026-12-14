@@ -4,7 +4,7 @@ function ResumeSection() {
   const [sectionRef, isVisible] = useScrollAnimation({ threshold: 0.05 })
   const [expRef, visibleExp] = useStaggerAnimation(4, { baseDelay: 200 })
   const [eduRef, visibleEdu] = useStaggerAnimation(2, { baseDelay: 150 })
-  const [certRef, visibleCerts] = useStaggerAnimation(13, { baseDelay: 150 })
+  const [certRef, visibleCerts] = useStaggerAnimation(15, { baseDelay: 150 })
   const [skillsRef, visibleSkills] = useStaggerAnimation(38, { baseDelay: 40 })
 
   const experience = [
@@ -15,9 +15,9 @@ function ResumeSection() {
       bullets: [
         "As the organization's first Claude Code practitioner, built the enablement system around it: a Python Stop hook cost tracker deployed via an idempotent installer, an interactive React setup guide, a 75-slide training deck covering all 5 Claude Code extension points (CLAUDE.md, subagents, skills, MCP, hooks) with hands-on exercises, and a 1-hour compliance-forward training session with facilitator guide and handout.",
         "Ran recurring Claude Code office hours and scheduled 1:1 install support, and filed Jira tickets to the owning teams for friction that surfaced there, closing the loop between the field and the people who could fix it.",
-        "Delivered live Claude Code demonstrations across 5 global regions (Americas, Latin America, Germany, England, Japan) in 1:1 pairing and group sessions. One demo led to a CRISPR research application that eliminated a $75,000/year external consultant: built the first draft, handed it off, and helped tune it as newer models shipped. Another, an Angular-to-React migration, was verified by the developer as cutting 4 months of development time.",
+        "Delivered live Claude Code demonstrations across 5 global regions (Americas, Latin America, Germany, England, Japan) in 1:1 pairing and group sessions. One demo led to a CRISPR research application that eliminated a $75,000/year external consultant: built the first draft, handed it off, and helped tune it as newer models shipped. Another, a React-to-Angular migration estimated at over a month, was done in about 5 minutes with Claude Code, with tests mirroring existing behavior so the developer could verify it.",
         "Gave demos inside AbbVie to sellers, scientists, and manufacturing teams.",
-        "Shipped a 16-page gamified Claude Code learning platform: 3,500 registered users at a 28-minute average session versus the 4-5 minute norm for documentation, 76% quiz completion, and a GxP compliance page that reduced related support requests 30%. Shipped AI Workflow Magic (Next.js, 60+ templates): 2,000+ users in three months, 87% quiz completion, cutting prompt-writing time from 15+ minutes to under 2.",
+        "Shipped a 16-page gamified Claude Code learning platform: 3,500 registered users at a 28-minute average session versus the 4-5 minute norm for documentation, and a GxP compliance page that reduced related support requests 30%. Shipped AI Workflow Magic (Next.js, 60+ templates): 2,000+ users in three months, 87% quiz completion, cutting prompt-writing time from 15+ minutes to under 2.",
         "Developed two FastMCP servers around an Enterprise RAG pipeline (40+ developer questions answered per week, zero compliance policy violations); built the 4D Orchestrator MCP Server (TypeScript); supported teams adopting Figma's MCP server with Claude Code.",
         "Built ILIAD Lite LiteLLM Model Explorer (solo, full-stack) after the org's migration to LiteLLM across Amazon Bedrock, Microsoft Azure, and Google Vertex AI: 800+ internal users, comparison time cut from 15-20 minutes to 45 seconds, LLM-as-judge grades validated at 92% accuracy against human expert scoring.",
         "Facilitated monthly technical sessions for ~300 engineers across 7 internal developer communities. Point of contact and organizer for Anthropic's on-site Claude Code session at AbbVie (March 2026): 200 developers were invited; pushed to open it beyond the invite list and 835 attended, pairing the session with follow-up support and documentation.",
@@ -70,9 +70,11 @@ function ResumeSection() {
     { name: 'Claude Code 101', org: 'Anthropic', year: '2026' },
     { name: 'Claude 101', org: 'Anthropic', year: '2026' },
     { name: 'AI Fluency: Framework & Foundations', org: 'Anthropic', year: '2026' },
+    { name: 'Teaching AI Fluency', org: 'Anthropic', year: '2026' },
     { name: 'Introduction to Agent Skills', org: 'Anthropic', year: '2026' },
     { name: 'Introduction to Claude Cowork', org: 'Anthropic', year: '2026' },
     { name: 'Introduction to Subagents', org: 'Anthropic', year: '2026' },
+    { name: 'Introduction to Model Context Protocol', org: 'Anthropic', year: '2026' },
     { name: 'Model Context Protocol: Advanced Topics', org: 'Anthropic', year: '2026' },
     { name: 'Building with the Claude API', org: 'Anthropic', year: '2026' },
     { name: 'Claude with Amazon Bedrock', org: 'Anthropic', year: '2026' },
