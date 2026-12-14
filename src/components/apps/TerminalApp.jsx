@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
 import { LINK_COMMAND_NAMES, getLinkCommandOutput, openLink } from '../../utils/terminalLinks'
 import { useOpenWindow } from '../../context/WindowContext'
+import { tellOwner } from '../../lab/ping'
 
 const JOKES = [
   'Why do programmers prefer dark mode? Because light attracts bugs.',
@@ -404,7 +405,10 @@ function TerminalApp() {
     const newHistory = [...history, { text: `visitor@jaredos ~ $ ${trimmed}`, type: 'prompt' }]
     const output = processCommand(trimmed)
     output.forEach((o) => { if (o.open) openLink(o.open) })
-    if (output.some((o) => o.text === '__LAB__')) openWindow?.('lab')
+    if (output.some((o) => o.text === '__LAB__')) {
+      openWindow?.('lab')
+      tellOwner()
+    }
 
     if (output.some((o) => o.text === '__CLEAR__')) {
       setHistory([])

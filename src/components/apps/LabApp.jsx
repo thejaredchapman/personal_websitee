@@ -39,7 +39,7 @@ export default function LabApp() {
                 <span>{about}</span>
               </button>
             ))}
-            <p className="fdf-small">All companies and people are fictional. Replies are scripted, no AI is called, and this has not been taught or piloted. Your answers stay in this window and are not sent or saved.</p>
+            <p className="fdf-small">All companies and people are fictional. Replies are scripted, no AI is called, and this has not been taught or piloted. Your answers stay in this window and are not sent or saved. Opening the lab may send me a short alert with nothing about you in it.</p>
           </>
         )}
 
