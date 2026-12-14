@@ -9,6 +9,7 @@ import ContactApp from './apps/ContactApp'
 import SettingsApp from './apps/SettingsApp'
 import ClippyApp from './apps/ClippyApp'
 import WritingApp from './apps/WritingApp'
+import LabApp from './apps/LabApp'
 
 export const APP_COMPONENTS = {
   about: AboutApp,
@@ -22,6 +23,7 @@ export const APP_COMPONENTS = {
   settings: SettingsApp,
   clippy: ClippyApp,
   writing: WritingApp,
+  lab: LabApp, // hidden: opened from the terminal, not listed in the dock
 }
 
 

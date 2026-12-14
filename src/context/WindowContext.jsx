@@ -14,6 +14,7 @@ const WINDOW_CONFIGS = {
   settings:   { title: 'Settings',       defaultPos: { x: 300, y: 80  }, defaultSize: { width: 440, height: 640 } },
   clippy:     { title: 'Ask Clippy',    defaultPos: { x: 220, y: 55  }, defaultSize: { width: 420, height: 560 } },
   writing:    { title: 'Writing',       defaultPos: { x: 240, y: 40  }, defaultSize: { width: 880, height: 640 } },
+  lab:        { title: 'Five days to Friday', defaultPos: { x: 130, y: 45 }, defaultSize: { width: 820, height: 600 } },
 }
 
 function buildInitialWindows() {
@@ -288,6 +289,12 @@ export function useWindows() {
   const ctx = useContext(WindowContext)
   if (!ctx) throw new Error('useWindows must be used within WindowProvider')
   return ctx
+}
+
+// For components that are also rendered outside the desktop, such as in tests.
+// eslint-disable-next-line react-refresh/only-export-components
+export function useOpenWindow() {
+  return useContext(WindowContext)?.openWindow
 }
 
 export { WINDOW_CONFIGS }

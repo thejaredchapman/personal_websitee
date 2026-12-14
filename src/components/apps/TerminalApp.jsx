@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
 import { LINK_COMMAND_NAMES, getLinkCommandOutput, openLink } from '../../utils/terminalLinks'
+import { useOpenWindow } from '../../context/WindowContext'
 
 const JOKES = [
   'Why do programmers prefer dark mode? Because light attracts bugs.',
@@ -354,6 +355,11 @@ function processCommand(input) {
       { text: `  Opening vim... Just kidding. You'd be stuck forever.`, type: 'dim' },
     ],
     nano: () => [{ text: '  This is a website, not your terminal.', type: 'dim' }],
+    // Hidden: deliberately left out of help and Tab completion.
+    dispatch: () => [
+      { text: '__LAB__', type: 'system' },
+      { text: '  Opening Five days to Friday...', type: 'accent' },
+    ],
     clear: () => [{ text: '__CLEAR__', type: 'system' }],
     exit: () => [{ text: '__EXIT__', type: 'system' }],
   }
@@ -383,6 +389,7 @@ function TerminalApp() {
   const [histIdx, setHistIdx] = useState(-1)
   const inputRef = useRef(null)
   const scrollRef = useRef(null)
+  const openWindow = useOpenWindow()
 
   const scrollToBottom = useCallback(() => {
     if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight
@@ -397,6 +404,7 @@ function TerminalApp() {
     const newHistory = [...history, { text: `visitor@jaredos ~ $ ${trimmed}`, type: 'prompt' }]
     const output = processCommand(trimmed)
     output.forEach((o) => { if (o.open) openLink(o.open) })
+    if (output.some((o) => o.text === '__LAB__')) openWindow?.('lab')
 
     if (output.some((o) => o.text === '__CLEAR__')) {
       setHistory([])
