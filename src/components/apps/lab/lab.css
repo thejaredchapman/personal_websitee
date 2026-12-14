@@ -99,6 +99,9 @@ html[data-theme="dark"] .fdf {
 .fdf label { display: flex; gap: 10px; align-items: flex-start; padding: 8px 6px; border-radius: 4px; cursor: pointer; min-height: 40px; }
 .fdf label:hover { background: color-mix(in srgb, var(--signal) 8%, transparent); }
 .fdf input[type="radio"] { accent-color: var(--signal); margin-top: 3px; width: 17px; height: 17px; flex: none; }
+.fdf summary { cursor: pointer; min-height: 40px; display: flex; align-items: center; gap: 6px; }
+.fdf summary::before { content: "+"; font-weight: 700; }
+.fdf details[open] summary::before { content: "\2212"; }
 .fdf mark { background: var(--mark); color: inherit; padding: 0 3px; }
 
 /* Outcome */

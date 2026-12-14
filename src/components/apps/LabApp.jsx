@@ -2,13 +2,14 @@ import { useState } from 'react'
 import { SCENARIOS } from '../../lab/scenarios'
 import Story from './lab/Story'
 import SelfTest from './lab/SelfTest'
+import Study from './lab/Study'
 import { Button } from './lab/ui'
 import './lab/lab.css'
 
 const TABS = { brindlecask: '#2f5f8f', fernlight: '#1f7a63', oakspur: '#8a4b2a', marigold: '#9a6a00', bramblegate: '#6d4a8f' }
 
 export default function LabApp() {
-  const [view, setView] = useState(null) // null, 'test' or a scenario ID
+  const [view, setView] = useState(null) // null, 'study', 'test' or a scenario ID
   const [run, setRun] = useState(0)
   const [results, setResults] = useState({}) // scenario ID -> best score of 5
   const [best, setBest] = useState(null)
@@ -26,6 +27,10 @@ export default function LabApp() {
               <p className="fdf-lede">A customer sends one vague line on Monday. You demo on Friday. What you ask, build and promise in between decides how it goes.</p>
               <p className="fdf-fine">All companies and people are fictional. Replies are scripted, no AI is called, and this has not been taught or piloted.</p>
             </header>
+            <div className="fdf-row">
+              <Button variant="primary" onClick={() => setView('study')}>Study the answers</Button>
+              <span className="fdf-fine">Plain words, no story.</span>
+            </div>
             {SCENARIOS.map((s) => (
               <section key={s.id} className="fdf-account" style={{ '--tab': TABS[s.id] }}>
                 <span className="fdf-face" aria-hidden="true">{s.company[0]}</span>
@@ -63,6 +68,7 @@ export default function LabApp() {
             />
           </div>
         )}
+        {view === 'study' && <Study onExit={home} />}
         {view === 'test' && <SelfTest onExit={home} onFinish={(right, of) => setBest(`${right} of ${of}`)} />}
       </div>
     </div>
