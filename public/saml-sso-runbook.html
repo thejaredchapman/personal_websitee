@@ -29,7 +29,7 @@
   </div>
   <h1>SAML 2.0 SSO Runbook: A Superhero Field Guide</h1>
   <p class="dek">Service Provider and Identity Provider, with Okta. How to connect a new company, rotate certificates before they expire, work out why a login broke, keep attackers out, and connect Claude to Okta.</p>
-  <p class="meta">Published Dec 9, 2026 · Updated Dec 16, 2026 (version 2.3) · Jared Chapman</p>
+  <p class="meta">Published Dec 9, 2026 · Updated Dec 16, 2026 (version 2.4) · Jared Chapman</p>
 </header>
 
 <div class="callout">
@@ -310,6 +310,12 @@ Times are UTC. Commands assume macOS or Linux with <code>openssl</code>,
 </tr>
 </thead>
 <tbody>
+<tr>
+<td>2.4</td>
+<td>2026-12-16</td>
+<td>Cited the Claude Code CLI reference for the SSO flags and marked the
+combined Console form as unverified</td>
+</tr>
 <tr>
 <td>2.3</td>
 <td>2026-12-16</td>
@@ -3571,9 +3577,12 @@ email</strong></td>
 <td>E-T5</td>
 <td>Peter signs in to Claude Code with
 <code>claude auth login --sso</code> (Console:
-<code>claude auth login --console --sso</code>). Both flags are listed
-by <code>claude auth login --help</code> in Claude Code 2.1.348, checked
-December 15, 2026</td>
+<code>claude auth login --console --sso</code>). Both flags are in the
+<a href="https://code.claude.com/docs/en/cli-reference">Claude Code CLI
+reference</a> and in <code>claude auth login --help</code> (2.1.348),
+checked December 16, 2026. The docs don't show <code>--console</code>
+and <code>--sso</code> together, so treat the Console form as unverified
+until you've tried it</td>
 <td>Signs in as the same person</td>
 </tr>
 <tr>
@@ -3838,7 +3847,8 @@ SCIM</td>
 <tr>
 <td>Claude Code SSO sign-in</td>
 <td><code>claude auth login --sso</code> (Console:
-<code>claude auth login --console --sso</code>)</td>
+<code>claude auth login --console --sso</code>, not shown in the docs;
+test it first)</td>
 </tr>
 <tr>
 <td>Who to ask</td>
