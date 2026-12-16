@@ -29,8 +29,14 @@
   </div>
   <h1>SAML 2.0 SSO Runbook: A Superhero Field Guide</h1>
   <p class="dek">Service Provider and Identity Provider, with Okta. How to connect a new company, rotate certificates before they expire, work out why a login broke, keep attackers out, and connect Claude to Okta.</p>
-  <p class="meta">Dec 9, 2026 · Jared Chapman</p>
+  <p class="meta">Published Dec 9, 2026 · Updated Dec 15, 2026 (version 2.2) · Jared Chapman</p>
 </header>
+
+<div class="callout">
+<p><strong>What it is:</strong> a field guide to SAML single sign-on with Okta, from connecting a company to keeping attackers out, plus a section on connecting Claude.</p>
+<p><strong>What was tested:</strong> two reference apps, in Python and TypeScript, passed 41 checks against an IdP simulator on Dec 9, 2026. The Claude section comes from Anthropic's and Okta's documentation and hasn't been run against a live Claude organization yet.</p>
+<p><strong>Setting up Claude?</strong> <a href="#runbook-e">Jump to Runbook E</a>.</p>
+</div>
 
 <nav class="toc" aria-label="Contents"><a href="#briefing">The mission briefing</a><a href="#welcome">Welcome, hero: what this runbook covers</a><a href="#five-minutes">SAML in five minutes</a><a href="#roles">Roles, ownership and prerequisites</a><a href="#runbook-a">Runbook A: New integration setup</a><a href="#reference">Reference implementation</a><a href="#runbook-b">Runbook B: Certificate rotation</a><a href="#runbook-c">Runbook C: Troubleshooting and incident response</a><a href="#runbook-d">Runbook D: Security hardening</a><a href="#monitoring">Monitoring, logging and alerting</a><a href="#decommissioning">Decommissioning</a><a href="#runbook-e">Runbook E: Connecting Claude to Okta</a><a href="#quick-reference">Appendix: quick reference</a><a href="#companion">Appendix: companion package</a><a href="#sources">Sources</a></nav>
 
@@ -304,6 +310,13 @@ Times are UTC. Commands assume macOS or Linux with <code>openssl</code>,
 </tr>
 </thead>
 <tbody>
+<tr>
+<td>2.2</td>
+<td>2026-12-15</td>
+<td>Review fixes: JIT removal wording, sources for WorkOS and the
+Console bookmark, Claude Code flags checked, simulator and clock-drift
+wording, an opening summary</td>
+</tr>
 <tr>
 <td>2.1</td>
 <td>2026-12-11</td>
@@ -682,8 +695,10 @@ own entity ID.</p>
 <tr>
 <td>WorkOS</td>
 <td>Wakanda's front-desk contractor</td>
-<td>The service Anthropic uses to receive SAML sign-ins and SCIM updates
-for Claude</td>
+<td>The company Anthropic names as its provider for domain verification
+and SSO setup for Claude (<a
+href="https://support.claude.com/en/articles/13132885-set-up-single-sign-on-sso">setup
+guide</a>)</td>
 </tr>
 <tr>
 <td>XML-DSig, XML-Enc</td>
@@ -1577,8 +1592,10 @@ user ID as NameID, Terraform okta_app_saml
 and python3-saml) and one in TypeScript (Express and <span
 class="citation"
 data-cites="node-saml/node-saml">@node-saml/node-saml</span>). Both ran
-the same mission against a simulated Okta on 2026-12-09 and passed: 20
-of 20 checks in Python, 21 of 21 in TypeScript.</p>
+the same mission on 2026-12-09 and passed: 20 of 20 checks in Python, 21
+of 21 in TypeScript. The IdP in those tests is a simulator that signs
+responses in Okta's format, not a live Okta organization, so Okta's own
+screens and certificate tools weren't part of the test.</p>
 <p>The mission threw everything at them: a normal login, Loki replaying
 an old letter, Mystique editing the NameID and wrapping a forged letter
 around a real one, a letter addressed to the wrong tenant, an expired
@@ -1823,6 +1840,8 @@ from onelogin.saml2.constants import OneLogin_Saml2_Constants as C
 from onelogin.saml2.settings import OneLogin_Saml2_Settings
 
 # python3-saml allows 300 s of clock drift by default; this runbook uses 120 s.
+# It applies only to the Conditions window. The subject confirmation&#39;s
+# NotOnOrAfter gets no slack either way (see the factory-settings table).
 C.ALLOWED_CLOCK_DRIFT = 120
 
 log = logging.getLogger(&quot;saml&quot;)
@@ -3289,14 +3308,14 @@ matching IdP sign-in; <a href="#b4">B4</a></td>
 <td>Replays and unsolicited letters</td>
 <td>Posts a captured letter again, or slips his own letter into
 someone's browser</td>
-<td>A common penetration-test finding</td>
+<td>No CVE cited; the reference apps' tests cover it</td>
 <td>D1 items 10 and 11</td>
 </tr>
 <tr>
 <td>Kang</td>
 <td>Time games</td>
 <td>Uses a letter after it should have expired</td>
-<td>A common penetration-test finding</td>
+<td>No CVE cited; the reference apps' tests cover it</td>
 <td>D1 item 9</td>
 </tr>
 <tr>
@@ -3304,7 +3323,7 @@ someone's browser</td>
 <td>Open redirect</td>
 <td>After a real login, RelayState sends the user to the attacker's
 page</td>
-<td>A common penetration-test finding</td>
+<td>No CVE cited; the reference apps' tests cover it</td>
 <td>D1 item 13</td>
 </tr>
 <tr>
@@ -3699,10 +3718,13 @@ team, tell S.H.I.E.L.D. where to deliver letters, decide who gets which
 badge, and then lock the side door so nobody walks in without a
 letter.</p>
 <p>In developer terms: Claude is a ready-made Service Provider.
-Anthropic runs the code that checks each SAML letter, using WorkOS, a
-company that handles single sign-on for many apps. You configure two
-things: Okta (the IdP) and Claude's admin settings. You never see
-Claude's server logs or validation code.</p>
+Anthropic runs the code that checks each SAML letter. The setup screens
+come from WorkOS, a company that handles single sign-on for many apps;
+<a
+href="https://support.claude.com/en/articles/13132885-set-up-single-sign-on-sso">Anthropic's
+setup guide</a> names WorkOS as its provider for domain verification and
+SSO setup. You configure two things: Okta (the IdP) and Claude's admin
+settings. You never see Claude's server logs or validation code.</p>
 <div class="callout">
 <p><strong>Check before you follow these steps.</strong> This section
 comes from Anthropic's help center and <a
@@ -3766,9 +3788,10 @@ class="tag tag-ok">Both</span></h3>
 <td>How accounts are created</td>
 <td><strong>Invite only</strong> (the default): an admin invites each
 person. <strong>JIT</strong>: anyone assigned to the Claude app in Okta
-gets an account at first sign-in. <strong>SCIM</strong>: Okta creates
-and removes accounts automatically (Enterprise and eligible Console
-only).</td>
+gets an account at first sign-in. Plain JIT never removes anyone; with
+group mappings on, see <a href="#e5">E5</a>. <strong>SCIM</strong>: Okta
+creates and removes accounts automatically (Enterprise and eligible
+Console only).</td>
 <td>SCIM if your plan has it; otherwise JIT, plus a regular check for
 people who left</td>
 </tr>
@@ -3907,8 +3930,10 @@ should have Claude. Assign groups, not individual people.</li>
 <div class="callout villain">
 <p><strong>Villain alert:</strong> if you use group mappings and forget
 the <code>groups</code> statement, letters arrive with no group
-information. Under JIT, Claude then removes people with no mapped group
-at their next sign-in, so your admins could lock themselves out.</p>
+information. With JIT and group mappings on, Claude removes anyone who
+signs in with no mapped group, at that sign-in (never the Primary
+Owner), so your admins could lock themselves out. Plain JIT, without
+group mappings, doesn't do this.</p>
 </div>
 <div class="callout compliance">
 <p><strong>Compliance check:</strong> the letter carries each person's
@@ -3917,9 +3942,13 @@ same as for any other app.</p>
 </div>
 <h3 id="e5">E5. Hand out badges: provisioning and roles <span
 class="tag tag-info">Claude admin</span></h3>
-<p>JIT hands Peter a badge on his first visit but never takes it back.
-SCIM is S.H.I.E.L.D.'s roster update: when Okta benches someone, Claude
-removes them too.</p>
+<p>Plain JIT hands Peter a badge on his first visit but never takes it
+back. Turn on group mappings and there's one exception: if Peter is
+still assigned to the Claude app but no longer in any mapped group,
+Claude removes him at his next SSO sign-in (<a
+href="https://support.claude.com/en/articles/13133195-set-up-jit-or-scim-provisioning">JIT
+and SCIM guide</a>). SCIM is S.H.I.E.L.D.'s roster update: when Okta
+benches someone, Claude removes them too.</p>
 <div class="table-wrap"><table>
 <colgroup>
 <col style="width: 33%" />
@@ -4000,10 +4029,11 @@ Hero check: your company is on the Team plan with JIT. Loki leaves, and
 you unassign him from the Claude app in Okta. Is he still in your Claude
 organization?
 </summary>
-<p>Yes. JIT never removes anyone: Loki can no longer sign in with SSO,
-but he stays in the member list and keeps his seat until an admin
-removes him. Team plans don't include SCIM, so add Claude to your
-leavers checklist.</p>
+<p>Yes. JIT never removes someone you unassign, with or without group
+mappings, because removal only happens at a sign-in and Loki can't sign
+in any more. He can no longer use SSO, but he stays in the member list
+and keeps his seat until an admin removes him. Team plans don't include
+SCIM, so add Claude to your leavers checklist.</p>
 </details>
 <h3 id="e6">E6. Rehearse the mission <span
 class="tag tag-ok">Both</span></h3>
@@ -4050,7 +4080,9 @@ email</strong></td>
 <td>E-T5</td>
 <td>Peter signs in to Claude Code with
 <code>claude auth login --sso</code> (Console:
-<code>claude auth login --console --sso</code>)</td>
+<code>claude auth login --console --sso</code>). Both flags are listed
+by <code>claude auth login --help</code> in Claude Code 2.1.348, checked
+December 15, 2026</td>
 <td>Signs in as the same person</td>
 </tr>
 <tr>
@@ -4069,7 +4101,9 @@ email</strong></td>
 <p>For a Console organization that shares SSO with a Team or Enterprise
 organization, starting from the Okta tile isn't supported. Add an Okta
 Bookmark App pointing at <code>platform.claude.com/login?sso=true</code>
-instead.</p>
+instead, as <a
+href="https://support.claude.com/en/articles/13132885-set-up-single-sign-on-sso">Anthropic's
+setup guide</a> describes.</p>
 <h3 id="e7">E7. Lock the side door <span class="tag tag-info">Claude
 admin</span></h3>
 <p>Until now, anyone could still walk in with an email code. Enforcement
@@ -4355,7 +4389,8 @@ runbook on 2026-12-09.</p>
 </tr>
 <tr>
 <td><code>idp_sim.py</code>, <code>idp_cli.py</code></td>
-<td>Test-only IdP that seals letters the way Okta does</td>
+<td>Test-only IdP simulator that signs responses in Okta's format (not a
+live Okta organization)</td>
 </tr>
 <tr>
 <td><code>attack_gen.py</code></td>
