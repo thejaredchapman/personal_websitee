@@ -29,7 +29,7 @@
   </div>
   <h1>SAML 2.0 SSO Runbook: A Superhero Field Guide</h1>
   <p class="dek">Service Provider and Identity Provider, with Okta. How to connect a new company, rotate certificates before they expire, work out why a login broke, keep attackers out, and connect Claude to Okta.</p>
-  <p class="meta">Published Dec 9, 2026 · Updated Dec 15, 2026 (version 2.2) · Jared Chapman</p>
+  <p class="meta">Published Dec 9, 2026 · Updated Dec 16, 2026 (version 2.3) · Jared Chapman</p>
 </header>
 
 <div class="callout">
@@ -310,6 +310,12 @@ Times are UTC. Commands assume macOS or Linux with <code>openssl</code>,
 </tr>
 </thead>
 <tbody>
+<tr>
+<td>2.3</td>
+<td>2026-12-16</td>
+<td>Moved the two reference apps and the certificate monitor into their
+own files, linked from the page</td>
+</tr>
 <tr>
 <td>2.2</td>
 <td>2026-12-15</td>
@@ -1812,246 +1818,11 @@ lets one IdP answer another's request</td>
 Show me the Python reference SP (Flask + python3-saml)
 </summary>
 <pre class="bash"><code>pip install &quot;python3-saml==1.16.0&quot; &quot;flask&gt;=3.1&quot;</code></pre>
-<pre class="python"><code>&quot;&quot;&quot;Multi-tenant SAML 2.0 Service Provider with python3-saml 1.16 and Flask 3.
-
-One connection per tenant. SP-initiated login is the default; IdP-initiated
-login is accepted only for connections that allow it.
-
-Production notes:
-- Replace TTLStore with Redis (SET NX PX for add_if_absent, GETDEL for pop)
-  so that every app instance shares login state and the replay cache.
-- Load CONNECTIONS from your database and private keys from a secrets manager.
-- Behind a TLS-terminating proxy, wrap the app in werkzeug&#39;s ProxyFix so that
-  request.scheme and request.host match the public ACS URL.
-&quot;&quot;&quot;
-from __future__ import annotations
-
-import logging
-import os
-import secrets
-import threading
-import time
-import uuid
-from urllib.parse import urlsplit
-
-from flask import Flask, Response, abort, redirect, request, session
-from onelogin.saml2.auth import OneLogin_Saml2_Auth
-from onelogin.saml2.constants import OneLogin_Saml2_Constants as C
-from onelogin.saml2.settings import OneLogin_Saml2_Settings
-
-# python3-saml allows 300 s of clock drift by default; this runbook uses 120 s.
-# It applies only to the Conditions window. The subject confirmation&#39;s
-# NotOnOrAfter gets no slack either way (see the factory-settings table).
-C.ALLOWED_CLOCK_DRIFT = 120
-
-log = logging.getLogger(&quot;saml&quot;)
-SP_HOST = os.environ.get(&quot;SP_HOST&quot;, &quot;app.example.com&quot;)
-STATE_COOKIE = &quot;saml_state&quot;
-LOGIN_TTL_SECONDS = 600
-
-# One record per tenant. idp_signing_certs holds one PEM, or two during a rotation.
-CONNECTIONS: dict[str, dict] = {
-    &quot;acme&quot;: {
-        &quot;idp_entity_id&quot;: &quot;http://www.okta.com/exk1a2b3c4&quot;,
-        &quot;idp_sso_url&quot;: &quot;https://example.okta.com/app/example_app/exk1a2b3c4/sso/saml&quot;,
-        &quot;idp_signing_certs&quot;: [os.environ.get(&quot;ACME_IDP_CERT&quot;, &quot;&quot;)],
-        &quot;allow_idp_initiated&quot;: False,
-        &quot;email_domains&quot;: {&quot;acme.com&quot;},
-        &quot;group_roles&quot;: {&quot;app-admins&quot;: &quot;admin&quot;, &quot;app-users&quot;: &quot;member&quot;},
-    },
-}
-
-
-class TTLStore:
-    &quot;&quot;&quot;In-process stand-in for Redis. Not shared across processes.&quot;&quot;&quot;
-
-    def __init__(self) -&gt; None:
-        self._data: dict[str, tuple[float, object]] = {}
-        self._lock = threading.Lock()
-
-    def put(self, key: str, value: object, ttl: float) -&gt; None:
-        with self._lock:
-            self._data[key] = (time.time() + ttl, value)
-
-    def pop(self, key: str) -&gt; object | None:
-        with self._lock:
-            expires, value = self._data.pop(key, (0.0, None))
-        return value if expires &gt; time.time() else None
-
-    def add_if_absent(self, key: str, expires_at: float) -&gt; bool:
-        with self._lock:
-            current = self._data.get(key)
-            if current and current[0] &gt; time.time():
-                return False
-            self._data[key] = (expires_at, True)
-            return True
-
-
-PENDING_LOGINS = TTLStore()  # state -&gt; {&quot;request_id&quot;, &quot;return_to&quot;}
-SEEN_ASSERTIONS = TTLStore()  # &quot;tenant:assertion_id&quot; -&gt; True, until the assertion expires
-USERS: dict[tuple[str, str], dict] = {}  # (tenant, NameID) -&gt; user record
-
-app = Flask(__name__)
-app.secret_key = os.environ.get(&quot;FLASK_SECRET_KEY&quot;) or secrets.token_hex(32)
-app.config.update(SESSION_COOKIE_SECURE=True, SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE=&quot;Lax&quot;,
-                  MAX_CONTENT_LENGTH=512 * 1024)  # 413 for oversized POSTs, before any XML parsing
-
-
-def saml_settings(tenant: str) -&gt; dict:
-    conn = CONNECTIONS[tenant]
-    base = f&quot;https://{SP_HOST}/saml/{tenant}&quot;
-    return {
-        &quot;strict&quot;: True,  # never False in production
-        &quot;debug&quot;: False,
-        &quot;sp&quot;: {
-            &quot;entityId&quot;: base,
-            &quot;assertionConsumerService&quot;: {&quot;url&quot;: f&quot;{base}/acs&quot;, &quot;binding&quot;: C.BINDING_HTTP_POST},
-            &quot;NameIDFormat&quot;: C.NAMEID_PERSISTENT,
-            # Only needed when signing AuthnRequests or decrypting assertions:
-            &quot;x509cert&quot;: os.environ.get(&quot;SP_SIGNING_CERT&quot;, &quot;&quot;),
-            &quot;privateKey&quot;: os.environ.get(&quot;SP_SIGNING_KEY&quot;, &quot;&quot;),
-        },
-        &quot;idp&quot;: {
-            &quot;entityId&quot;: conn[&quot;idp_entity_id&quot;],
-            &quot;singleSignOnService&quot;: {&quot;url&quot;: conn[&quot;idp_sso_url&quot;], &quot;binding&quot;: C.BINDING_HTTP_REDIRECT},
-            &quot;x509certMulti&quot;: {&quot;signing&quot;: conn[&quot;idp_signing_certs&quot;]},
-        },
-        &quot;security&quot;: {
-            &quot;authnRequestsSigned&quot;: False,  # True when the IdP app has Signed Requests on
-            &quot;wantAssertionsSigned&quot;: True,  # default False: always set it
-            &quot;wantMessagesSigned&quot;: True,  # Okta signs the Response when Response = Signed
-            &quot;wantNameId&quot;: True,
-            &quot;wantAttributeStatement&quot;: True,
-            &quot;rejectDeprecatedAlgorithm&quot;: True,  # default False in 1.16.0: rejects SHA-1
-            &quot;signatureAlgorithm&quot;: C.RSA_SHA256,
-            &quot;digestAlgorithm&quot;: C.SHA256,
-            &quot;requestedAuthnContext&quot;: False,  # let the IdP&#39;s sign-in policy decide on MFA
-        },
-    }
-
-
-def prepare_request() -&gt; dict:
-    return {
-        &quot;https&quot;: &quot;on&quot; if request.scheme == &quot;https&quot; else &quot;off&quot;,
-        &quot;http_host&quot;: request.host,
-        &quot;script_name&quot;: request.path,
-        &quot;get_data&quot;: request.args.copy(),
-        &quot;post_data&quot;: request.form.copy(),
-    }
-
-
-def safe_return_path(value: str | None) -&gt; str:
-    &quot;&quot;&quot;Allow only same-origin relative paths, so RelayState can&#39;t redirect off-site.&quot;&quot;&quot;
-    if not value or not value.startswith(&quot;/&quot;) or value.startswith(&quot;//&quot;) or &quot;\\&quot; in value:
-        return &quot;/&quot;
-    parts = urlsplit(value)
-    return value if not parts.scheme and not parts.netloc else &quot;/&quot;
-
-
-def deny(reason: str, tenant: str) -&gt; Response:
-    ref = uuid.uuid4().hex[:12]
-    log.warning(&quot;saml_login_denied tenant=%s ref=%s reason=%s&quot;, tenant, ref, reason)
-    return Response(f&quot;Sign-in failed. Contact support with reference {ref}.&quot;, status=403)
-
-
-def jit_provision(tenant: str, name_id: str, attrs: dict[str, list[str]]) -&gt; dict:
-    conn = CONNECTIONS[tenant]
-    email = (attrs.get(&quot;email&quot;) or [&quot;&quot;])[0].strip().lower()
-    domain = email.rsplit(&quot;@&quot;, 1)[-1] if &quot;@&quot; in email else &quot;&quot;
-    if not name_id or domain not in conn[&quot;email_domains&quot;]:
-        raise PermissionError(&quot;missing NameID, or email outside the tenant&#39;s verified domains&quot;)
-    roles = sorted({conn[&quot;group_roles&quot;][g] for g in attrs.get(&quot;groups&quot;, []) if g in conn[&quot;group_roles&quot;]})
-    if not roles:
-        raise PermissionError(&quot;no group maps to a role&quot;)
-    user = USERS.get((tenant, name_id)) or {&quot;id&quot;: uuid.uuid4().hex}
-    user.update(
-        email=email,
-        first_name=(attrs.get(&quot;firstName&quot;) or [&quot;&quot;])[0],
-        last_name=(attrs.get(&quot;lastName&quot;) or [&quot;&quot;])[0],
-        roles=roles,
-    )
-    USERS[(tenant, name_id)] = user
-    return user
-
-
-@app.get(&quot;/saml/&lt;tenant&gt;/metadata&quot;)
-def metadata(tenant: str):
-    if tenant not in CONNECTIONS:
-        abort(404)
-    settings = OneLogin_Saml2_Settings(saml_settings(tenant), sp_validation_only=True)
-    xml = settings.get_sp_metadata()
-    errors = settings.validate_metadata(xml)
-    if errors:
-        abort(500, &quot;, &quot;.join(errors))
-    return Response(xml, mimetype=&quot;application/samlmetadata+xml&quot;)
-
-
-@app.get(&quot;/saml/&lt;tenant&gt;/login&quot;)
-def login(tenant: str):
-    if tenant not in CONNECTIONS:
-        abort(404)
-    auth = OneLogin_Saml2_Auth(prepare_request(), saml_settings(tenant))
-    state = secrets.token_urlsafe(32)
-    sso_url = auth.login(return_to=state)  # RelayState carries only the opaque state value
-    PENDING_LOGINS.put(
-        state,
-        {&quot;request_id&quot;: auth.get_last_request_id(), &quot;return_to&quot;: safe_return_path(request.args.get(&quot;next&quot;))},
-        LOGIN_TTL_SECONDS,
-    )
-    resp = redirect(sso_url)
-    # SameSite=None so the browser sends this cookie on the IdP&#39;s cross-site POST to the ACS.
-    resp.set_cookie(STATE_COOKIE, state, max_age=LOGIN_TTL_SECONDS, secure=True, httponly=True,
-                    samesite=&quot;None&quot;, path=f&quot;/saml/{tenant}&quot;)
-    return resp
-
-
-@app.post(&quot;/saml/&lt;tenant&gt;/acs&quot;)
-def acs(tenant: str):
-    conn = CONNECTIONS.get(tenant)
-    if conn is None:
-        abort(404)
-
-    relay_state = request.form.get(&quot;RelayState&quot;, &quot;&quot;)
-    cookie_state = request.cookies.get(STATE_COOKIE, &quot;&quot;)
-    pending = None
-    if relay_state and cookie_state and secrets.compare_digest(relay_state, cookie_state):
-        pending = PENDING_LOGINS.pop(relay_state)
-    if pending is None and not conn[&quot;allow_idp_initiated&quot;]:
-        return deny(&quot;no matching SP-initiated login for this browser (unsolicited, expired or reused)&quot;, tenant)
-
-    auth = OneLogin_Saml2_Auth(prepare_request(), saml_settings(tenant))
-    try:
-        auth.process_response(request_id=pending[&quot;request_id&quot;] if pending else None)
-    except Exception as exc:  # e.g. DTDForbidden for a DOCTYPE, or unparseable XML
-        return deny(f&quot;malformed response: {exc.__class__.__name__}&quot;, tenant)
-    if auth.get_errors() or not auth.is_authenticated():
-        return deny(f&quot;validation failed: {auth.get_last_error_reason()}&quot;, tenant)
-
-    # python3-saml skips the InResponseTo check when the Response has none, so enforce it here.
-    in_response_to = auth.get_last_response_in_response_to()
-    if pending and in_response_to != pending[&quot;request_id&quot;]:
-        return deny(&quot;InResponseTo missing or does not match this browser&#39;s request&quot;, tenant)
-    if not pending and in_response_to:
-        return deny(&quot;solicited response arrived without its login state&quot;, tenant)
-
-    # Replay protection: an assertion ID is accepted once, until it expires.
-    expires_at = (auth.get_last_assertion_not_on_or_after() or time.time() + 300) + C.ALLOWED_CLOCK_DRIFT
-    if not SEEN_ASSERTIONS.add_if_absent(f&quot;{tenant}:{auth.get_last_assertion_id()}&quot;, expires_at):
-        return deny(&quot;assertion replayed&quot;, tenant)
-
-    try:
-        user = jit_provision(tenant, auth.get_nameid(), auth.get_attributes())
-    except PermissionError as exc:
-        return deny(str(exc), tenant)
-
-    session.clear()  # new session on every login (no session fixation)
-    session.update(user_id=user[&quot;id&quot;], tenant=tenant, roles=user[&quot;roles&quot;],
-                   saml_session_index=auth.get_session_index())
-    log.info(&quot;saml_login_ok tenant=%s user=%s assertion=%s&quot;, tenant, user[&quot;id&quot;], auth.get_last_assertion_id())
-    target = pending[&quot;return_to&quot;] if pending else safe_return_path(relay_state)
-    resp = redirect(target)
-    resp.delete_cookie(STATE_COOKIE, path=f&quot;/saml/{tenant}&quot;)
-    return resp</code></pre>
+<p>The full Python reference SP is 240 lines, so it lives in its own
+file:
+<a href="https://github.com/thejaredchapman/personal_websitee/blob/main/public/saml-runbook-code/sp_app.py">view
+<code>sp_app.py</code> on GitHub</a> or
+<a href="/saml-runbook-code/sp_app.py" download>download it</a>.</p>
 </details>
 <details class="show-me">
 <summary>
@@ -2059,228 +1830,11 @@ Show me the TypeScript reference SP (Express + node-saml)
 </summary>
 <pre class="bash"><code>npm install @node-saml/node-saml@5.2.0 express@5 cookie-parser express-session
 npm install -D typescript tsx @types/node @types/express @types/cookie-parser @types/express-session</code></pre>
-<pre class="typescript"><code>/**
- * Multi-tenant SAML 2.0 Service Provider with @node-saml/node-saml 5.2 and Express 5.
- *
- * Production notes:
- * - Replace InMemoryCacheProvider and pendingLogins with a shared store (Redis) so every app
- *   instance sees the same login state. The cache must implement consumeAsync and
- *   saveIfAbsentAsync atomically (GETDEL, SET NX PX).
- * - Load CONNECTIONS from your database and keys from a secrets manager.
- * - Behind a TLS-terminating proxy, set app.set(&quot;trust proxy&quot;, &lt;your proxy&gt;) so secure cookies work.
- */
-import crypto from &quot;node:crypto&quot;;
-import path from &quot;node:path&quot;;
-import express, { type Response } from &quot;express&quot;;
-import cookieParser from &quot;cookie-parser&quot;;
-import session from &quot;express-session&quot;;
-import {
-  InMemoryCacheProvider,
-  SAML,
-  ValidateInResponseTo,
-  type CacheProvider,
-  type Profile,
-} from &quot;@node-saml/node-saml&quot;;
-
-type Connection = {
-  idpEntityId: string;
-  idpSsoUrl: string;
-  idpSigningCerts: string[]; // one PEM, or two during a rotation
-  allowIdpInitiated: boolean;
-  emailDomains: Set&lt;string&gt;;
-  groupRoles: Record&lt;string, string&gt;;
-};
-type PendingLogin = { requestId: string; returnTo: string; expiresAt: number };
-
-const SP_HOST = process.env.SP_HOST ?? &quot;app.example.com&quot;;
-const STATE_COOKIE = &quot;saml_state&quot;;
-const LOGIN_TTL_MS = 10 * 60 * 1000;
-
-export const CONNECTIONS: Record&lt;string, Connection&gt; = {
-  acme: {
-    idpEntityId: &quot;http://www.okta.com/exk1a2b3c4&quot;,
-    idpSsoUrl: &quot;https://example.okta.com/app/example_app/exk1a2b3c4/sso/saml&quot;,
-    idpSigningCerts: [process.env.ACME_IDP_CERT ?? &quot;&quot;],
-    allowIdpInitiated: false,
-    emailDomains: new Set([&quot;acme.com&quot;]),
-    groupRoles: { &quot;app-admins&quot;: &quot;admin&quot;, &quot;app-users&quot;: &quot;member&quot; },
-  },
-};
-
-// One cache per IdP connection, never shared between IdPs: node-saml keeps outstanding
-// request IDs and seen assertion IDs in it.
-const caches = new Map&lt;string, CacheProvider&gt;();
-const pendingLogins = new Map&lt;string, PendingLogin&gt;();
-const users = new Map&lt;string, { id: string; email: string; roles: string[] }&gt;();
-
-function samlFor(tenant: string, requestId?: string): SAML | undefined {
-  const conn = Object.hasOwn(CONNECTIONS, tenant) ? CONNECTIONS[tenant] : undefined;
-  if (!conn) return undefined;
-  let cache = caches.get(tenant);
-  if (!cache) {
-    cache = new InMemoryCacheProvider({ keyExpirationPeriodMs: LOGIN_TTL_MS });
-    caches.set(tenant, cache);
-  }
-  const base = `https://${SP_HOST}/saml/${tenant}`;
-  return new SAML({
-    issuer: base, // SP entity ID
-    callbackUrl: `${base}/acs`, // ACS URL: must equal the response&#39;s Destination and Recipient
-    entryPoint: conn.idpSsoUrl,
-    idpIssuer: conn.idpEntityId,
-    idpCert: conn.idpSigningCerts,
-    audience: base,
-    identifierFormat: &quot;urn:oasis:names:tc:SAML:2.0:nameid-format:persistent&quot;,
-    wantAssertionsSigned: true,
-    wantAuthnResponseSigned: true, // Okta signs the Response when Response = Signed
-    signatureAlgorithm: &quot;sha256&quot;, // used when signing requests; the default is SHA-1
-    digestAlgorithm: &quot;sha256&quot;,
-    acceptedClockSkewMs: 120_000, // default 0
-    validateInResponseTo: conn.allowIdpInitiated ? ValidateInResponseTo.ifPresent : ValidateInResponseTo.always,
-    requestIdExpirationPeriodMs: LOGIN_TTL_MS,
-    rejectReplayedAssertions: true, // default false in 5.x
-    cacheProvider: cache,
-    disableRequestedAuthnContext: true, // let the IdP&#39;s sign-in policy decide on MFA
-    ...(requestId ? { generateUniqueId: () =&gt; requestId } : {}),
-  });
-}
-
-/** Allow only same-origin relative paths, so RelayState can&#39;t redirect off-site. */
-function safeReturnPath(value: unknown): string {
-  if (typeof value !== &quot;string&quot; || !value.startsWith(&quot;/&quot;) || value.startsWith(&quot;//&quot;) || value.includes(&quot;\\&quot;)) {
-    return &quot;/&quot;;
-  }
-  return value;
-}
-
-// node-saml 5.2 accepts SHA-1 signatures and documents with a DOCTYPE, so refuse both up front.
-const DEPRECATED_ALGORITHMS = [
-  &quot;http://www.w3.org/2000/09/xmldsig#rsa-sha1&quot;,
-  &quot;http://www.w3.org/2000/09/xmldsig#dsa-sha1&quot;,
-  &quot;http://www.w3.org/2000/09/xmldsig#sha1&quot;,
-];
-function precheckFailure(samlResponse: string): string | null {
-  const xml = Buffer.from(samlResponse, &quot;base64&quot;).toString(&quot;utf8&quot;);
-  if (/&lt;!DOCTYPE|&lt;!ENTITY/i.test(xml)) return &quot;DOCTYPE or ENTITY declaration&quot;;
-  if (DEPRECATED_ALGORITHMS.some((alg) =&gt; xml.includes(alg))) return &quot;SHA-1 signature or digest&quot;;
-  return null;
-}
-
-function safeEqual(a: string, b: string): boolean {
-  const x = Buffer.from(a);
-  const y = Buffer.from(b);
-  return x.length === y.length &amp;&amp; crypto.timingSafeEqual(x, y);
-}
-
-function deny(res: Response, tenant: string, reason: string) {
-  const ref = crypto.randomUUID().slice(0, 12);
-  console.warn(JSON.stringify({ event: &quot;saml_login_denied&quot;, tenant, ref, reason }));
-  return res.status(403).send(`Sign-in failed. Contact support with reference ${ref}.`);
-}
-
-function values(v: unknown): string[] {
-  if (Array.isArray(v)) return v.map(String);
-  return v === undefined || v === null ? [] : [String(v)];
-}
-
-function jitProvision(tenant: string, profile: Profile) {
-  const conn = CONNECTIONS[tenant];
-  const email = (values(profile.email)[0] ?? &quot;&quot;).trim().toLowerCase();
-  const domain = email.includes(&quot;@&quot;) ? email.split(&quot;@&quot;).pop()! : &quot;&quot;;
-  if (!profile.nameID || !conn.emailDomains.has(domain)) {
-    throw new Error(&quot;missing NameID, or email outside the tenant&#39;s verified domains&quot;);
-  }
-  const roles = [...new Set(values(profile.groups).flatMap((g) =&gt; (Object.hasOwn(conn.groupRoles, g) ? [conn.groupRoles[g]] : [])))].sort();
-  if (roles.length === 0) throw new Error(&quot;no group maps to a role&quot;);
-  const key = `${tenant}:${profile.nameID}`;
-  const user = { ...(users.get(key) ?? { id: crypto.randomUUID() }), email, roles };
-  users.set(key, user);
-  return user;
-}
-
-export const app = express();
-app.use(cookieParser());
-app.use(
-  session({
-    secret: process.env.SESSION_SECRET ?? crypto.randomBytes(32).toString(&quot;hex&quot;),
-    resave: false,
-    saveUninitialized: false,
-    cookie: { secure: true, httpOnly: true, sameSite: &quot;lax&quot;, maxAge: 8 * 60 * 60 * 1000 },
-  }),
-);
-
-app.get(&quot;/saml/:tenant/metadata&quot;, (req, res) =&gt; {
-  const saml = samlFor(req.params.tenant);
-  if (!saml) return res.sendStatus(404);
-  res.type(&quot;application/samlmetadata+xml&quot;).send(saml.generateServiceProviderMetadata(null, process.env.SP_SIGNING_CERT ?? null));
-});
-
-app.get(&quot;/saml/:tenant/login&quot;, async (req, res) =&gt; {
-  const tenant = req.params.tenant;
-  const requestId = `_${crypto.randomBytes(20).toString(&quot;hex&quot;)}`;
-  const saml = samlFor(tenant, requestId);
-  if (!saml) return res.sendStatus(404);
-  const state = crypto.randomBytes(32).toString(&quot;base64url&quot;);
-  pendingLogins.set(state, { requestId, returnTo: safeReturnPath(req.query.next), expiresAt: Date.now() + LOGIN_TTL_MS });
-  // SameSite=None so the browser sends this cookie on the IdP&#39;s cross-site POST to the ACS.
-  res.cookie(STATE_COOKIE, state, { httpOnly: true, secure: true, sameSite: &quot;none&quot;, maxAge: LOGIN_TTL_MS, path: `/saml/${tenant}` });
-  res.redirect(await saml.getAuthorizeUrlAsync(state, {})); // RelayState carries only the opaque state
-});
-
-app.post(&quot;/saml/:tenant/acs&quot;, express.urlencoded({ extended: false, limit: &quot;512kb&quot; }), async (req, res) =&gt; {
-  const tenant = req.params.tenant;
-  const saml = samlFor(tenant);
-  if (!saml) return res.sendStatus(404);
-  const conn = CONNECTIONS[tenant];
-
-  const relayState = typeof req.body?.RelayState === &quot;string&quot; ? req.body.RelayState : &quot;&quot;;
-  const cookieState = typeof req.cookies?.[STATE_COOKIE] === &quot;string&quot; ? req.cookies[STATE_COOKIE] : &quot;&quot;;
-  let pending: PendingLogin | undefined;
-  if (relayState &amp;&amp; cookieState &amp;&amp; safeEqual(relayState, cookieState)) {
-    pending = pendingLogins.get(relayState);
-    pendingLogins.delete(relayState);
-    if (pending &amp;&amp; pending.expiresAt &lt; Date.now()) pending = undefined;
-  }
-  if (!pending &amp;&amp; !conn.allowIdpInitiated) {
-    return deny(res, tenant, &quot;no matching SP-initiated login for this browser (unsolicited, expired or reused)&quot;);
-  }
-
-  const samlResponse = String(req.body?.SAMLResponse ?? &quot;&quot;);
-  const precheck = precheckFailure(samlResponse);
-  if (precheck) return deny(res, tenant, precheck);
-
-  let profile: Profile | null;
-  try {
-    ({ profile } = await saml.validatePostResponseAsync({ SAMLResponse: samlResponse }));
-  } catch (err) {
-    return deny(res, tenant, `validation failed: ${(err as Error).message}`);
-  }
-  if (!profile) return deny(res, tenant, &quot;response carried no assertion&quot;);
-  // Tie the response to this browser&#39;s own request, not just to any outstanding request.
-  if (pending &amp;&amp; profile.inResponseTo !== pending.requestId) {
-    return deny(res, tenant, &quot;InResponseTo does not match this browser&#39;s request&quot;);
-  }
-  if (!pending &amp;&amp; profile.inResponseTo) return deny(res, tenant, &quot;solicited response arrived without its login state&quot;);
-
-  let user: ReturnType&lt;typeof jitProvision&gt;;
-  try {
-    user = jitProvision(tenant, profile);
-  } catch (err) {
-    return deny(res, tenant, (err as Error).message);
-  }
-
-  req.session.regenerate((err) =&gt; {
-    if (err) return deny(res, tenant, &quot;session error&quot;);
-    Object.assign(req.session, { userId: user.id, tenant, roles: user.roles, nameID: profile.nameID, sessionIndex: profile.sessionIndex });
-    console.info(JSON.stringify({ event: &quot;saml_login_ok&quot;, tenant, user: user.id, sessionIndex: profile.sessionIndex }));
-    res.clearCookie(STATE_COOKIE, { path: `/saml/${tenant}` });
-    res.redirect(pending ? pending.returnTo : safeReturnPath(relayState));
-  });
-});
-
-if (process.argv[1] &amp;&amp; path.basename(process.argv[1]) === &quot;sp_app.ts&quot;) {
-  const port = Number(process.env.PORT ?? 3000);
-  app.listen(port, () =&gt; console.log(`SAML SP listening on ${port}`));
-}</code></pre>
+<p>The full TypeScript reference SP is 222 lines, so it lives in its own
+file:
+<a href="https://github.com/thejaredchapman/personal_websitee/blob/main/public/saml-runbook-code/sp_app.ts">view
+<code>sp_app.ts</code> on GitHub</a> or
+<a href="/saml-runbook-code/sp_app.ts" download>download it</a>.</p>
 </details>
 <details class="show-me">
 <summary>
@@ -2545,85 +2099,22 @@ whether anyone must be notified.</p>
 <h3 id="b5">B5. Watch the expiry dates <span
 class="tag tag-info">SP</span></h3>
 <p>Check every IdP signing certificate and every SP certificate daily,
-and alert at 60, 30, 14 and 7 days. The script below reads IdP metadata
-URLs or PEM files, and refuses metadata URLs that aren't HTTPS. It was
-tested on 2026-12-10 against a valid, an expiring and an expired
-certificate, an unreachable URL, and a non-HTTPS URL.</p>
+and alert at 60, 30, 14 and 7 days. The monitor script,
+<code>check_saml_certs.py</code>, reads IdP metadata URLs or PEM files,
+and refuses metadata URLs that aren't HTTPS. It was tested on 2026-12-10
+against a valid, an expiring and an expired certificate, an unreachable
+URL, and a non-HTTPS URL.</p>
 <details class="show-me">
 <summary>
 Show me the certificate expiry monitor (check_saml_certs.py) and its
 schedule
 </summary>
-<pre class="python"><code>#!/usr/bin/env python3
-&quot;&quot;&quot;Report days until expiry for every certificate in SAML metadata or PEM files.
-
-Usage:   python3 check_saml_certs.py connections.json [--warn-days 30]
-Config:  [{&quot;name&quot;: &quot;acme-okta&quot;, &quot;metadata_url&quot;: &quot;https://example.okta.com/app/exk1a2b3c4/sso/saml/metadata&quot;},
-          {&quot;name&quot;: &quot;sp-signing&quot;, &quot;pem_file&quot;: &quot;/etc/saml/sp-signing.crt&quot;}]
-Exit:    0 all fine, 1 a certificate expires within --warn-days, 2 a source could not be read.
-Needs:   pip install cryptography
-&quot;&quot;&quot;
-import argparse
-import base64
-import datetime as dt
-import json
-import re
-import sys
-import urllib.request
-
-from cryptography import x509
-from cryptography.hazmat.primitives import hashes
-
-CERT_RE = re.compile(r&quot;&lt;(?:\w+:)?X509Certificate&gt;\s*([A-Za-z0-9+/=\s]+?)\s*&lt;/(?:\w+:)?X509Certificate&gt;&quot;)
-
-
-def certs_from_source(src: dict) -&gt; list[x509.Certificate]:
-    if &quot;pem_file&quot; in src:
-        with open(src[&quot;pem_file&quot;], &quot;rb&quot;) as f:
-            return x509.load_pem_x509_certificates(f.read())
-    if &quot;metadata_file&quot; in src:
-        with open(src[&quot;metadata_file&quot;], encoding=&quot;utf-8&quot;) as f:
-            xml = f.read()
-    else:
-        url = src[&quot;metadata_url&quot;]
-        if not url.lower().startswith(&quot;https://&quot;):  # refuse http://, file:// and other schemes
-            raise ValueError(f&quot;metadata_url must use https: {url}&quot;)
-        with urllib.request.urlopen(url, timeout=15) as r:
-            xml = r.read().decode(&quot;utf-8&quot;)
-    # Regex instead of an XML parser: we only need the base64 blobs, and it avoids entity tricks.
-    blobs = {re.sub(r&quot;\s+&quot;, &quot;&quot;, b) for b in CERT_RE.findall(xml)}
-    return [x509.load_der_x509_certificate(base64.b64decode(b)) for b in sorted(blobs)]
-
-
-def main() -&gt; int:
-    ap = argparse.ArgumentParser()
-    ap.add_argument(&quot;config&quot;)
-    ap.add_argument(&quot;--warn-days&quot;, type=int, default=30)
-    args = ap.parse_args()
-    now = dt.datetime.now(dt.timezone.utc)
-    status = 0
-    with open(args.config, encoding=&quot;utf-8&quot;) as f:
-        sources = json.load(f)
-    for src in sources:
-        try:
-            certs = certs_from_source(src)
-        except Exception as exc:  # report and keep checking the rest
-            print(f&quot;ERROR  {src[&#39;name&#39;]}: {exc}&quot;)
-            status = max(status, 2)
-            continue
-        for cert in certs:
-            days = (cert.not_valid_after_utc - now).days
-            fp = cert.fingerprint(hashes.SHA256()).hex(&quot;:&quot;).upper()
-            flag = &quot;EXPIRED&quot; if days &lt; 0 else &quot;WARN&quot; if days &lt; args.warn_days else &quot;OK&quot;
-            if flag != &quot;OK&quot;:
-                status = max(status, 1)
-            print(f&quot;{flag:7} {src[&#39;name&#39;]}: {days} days left, expires {cert.not_valid_after_utc:%Y-%m-%d}, &quot;
-                  f&quot;subject {cert.subject.rfc4514_string()}, sha256 {fp[:23]}...&quot;)
-    return status
-
-
-if __name__ == &quot;__main__&quot;:
-    sys.exit(main())</code></pre>
+<p>The full certificate expiry monitor is 70 lines, so it lives in its
+own file:
+<a href="https://github.com/thejaredchapman/personal_websitee/blob/main/public/saml-runbook-code/check_saml_certs.py">view
+<code>check_saml_certs.py</code> on GitHub</a> or
+<a href="/saml-runbook-code/check_saml_certs.py" download>download
+it</a>.</p>
 <pre class="bash"><code># crontab: 07:15 UTC daily; page the on-call engineer on a non-zero exit
 15 7 * * * /usr/bin/python3 /opt/saml/check_saml_certs.py /opt/saml/connections.json --warn-days 30 || /opt/saml/notify-oncall.sh &quot;SAML certificate check failed&quot;</code></pre>
 </details>
