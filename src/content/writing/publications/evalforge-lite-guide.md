@@ -109,3 +109,4 @@ There are 9 tools, including `run_comparison` and `list_models`.
 - **Live demo:** [evalforge-lite.onrender.com](https://evalforge-lite.onrender.com/)
 - **Code, README and full docs:** [github.com/thejaredchapman/evalforge-lite](https://github.com/thejaredchapman/evalforge-lite)
 - **Install the MCP server:** `uvx evalforge-lite`
+- **MCP Rush listing:** [mcprush.com/thejaredchapman/evalforge-lite-mcp](https://mcprush.com/thejaredchapman/evalforge-lite-mcp)
