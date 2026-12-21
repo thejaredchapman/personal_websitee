@@ -177,6 +177,18 @@ describe('ResumeApp — certifications', () => {
     expect(screen.getByText('Udemy')).toBeInTheDocument()
   })
 
+  it('renders the Codex Bootcamp certification from OpenAI Builder Bootcamp', () => {
+    render(<ResumeApp />)
+    expect(screen.getByText('Codex Bootcamp')).toBeInTheDocument()
+    expect(screen.getByText('OpenAI Builder Bootcamp')).toBeInTheDocument()
+  })
+
+  it('renders the Zendesk AI certification from Zendesk', () => {
+    render(<ResumeApp />)
+    expect(screen.getByText('Zendesk AI')).toBeInTheDocument()
+    expect(screen.getByText('Zendesk')).toBeInTheDocument()
+  })
+
   it('renders 14 Anthropic certifications', () => {
     render(<ResumeApp />)
     const anthropicLabels = screen.getAllByText('Anthropic')
