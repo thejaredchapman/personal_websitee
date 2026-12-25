@@ -28,7 +28,7 @@ function ResumeApp() {
       <h3 className="text-sm font-bold uppercase tracking-wider mb-3" style={{ color: 'var(--accent-500)' }}>Experience</h3>
       <div className="flex flex-col gap-4 mb-6">
         {experience.map((exp) => (
-          <div key={exp.company} className="rounded-xl p-4 border" style={{ background: 'var(--bg-secondary)', borderColor: 'var(--border-light)' }}>
+          <div key={exp.role} className="rounded-xl p-4 border" style={{ background: 'var(--bg-secondary)', borderColor: 'var(--border-light)' }}>
             <div className="flex items-start justify-between mb-1 max-[768px]:flex-col max-[768px]:gap-1">
               <div>
                 <h4 className="font-semibold text-sm" style={{ color: 'var(--text-primary)' }}>{exp.role}</h4>
@@ -113,7 +113,7 @@ function ResumeApp() {
         {certifications.map((cert) => (
           <div key={cert.name} className="flex items-center justify-between py-2 px-3 rounded-lg" style={{ background: 'var(--bg-secondary)' }}>
             <div>
-              <p className="text-sm font-medium" style={{ color: 'var(--text-primary)' }}>{cert.name}</p>
+              <p className="text-sm font-medium" style={{ color: 'var(--text-primary)' }}>{cert.url ? <a href={cert.url} target="_blank" rel="noopener noreferrer" style={{ color: 'inherit' }}>{cert.name}</a> : cert.name}</p>
               <p className="text-xs" style={{ color: 'var(--text-tertiary)' }}>{cert.org}</p>
             </div>
             <span className="text-[11px] font-mono" style={{ color: 'var(--text-tertiary)' }}>{cert.year}</span>

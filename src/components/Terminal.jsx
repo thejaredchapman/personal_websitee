@@ -55,7 +55,7 @@ const SKILLS_DATA = {
   languages: ['Python', 'Java', 'JavaScript', 'HTML', 'CSS'],
   ai: ['Claude Code', 'Anthropic API', 'MCP', 'Tool Use', 'Agents', 'Bedrock', 'Vertex AI', 'Foundry'],
   enablement: ['Demos', 'Hands-on Labs', 'Curriculum', 'Office Hours', 'Content-Freshness Automation'],
-  frameworks: ['React', 'Angular', 'Spring Boot', 'Django'],
+  frameworks: ['React', 'Angular', 'Spring Boot', 'Django', 'Docker', 'AWS'],
   data: ['BigQuery', 'Pandas', 'PyArrow', 'Ibis', 'PostgreSQL'],
   tools: ['GCP', 'Git', 'gRPC', 'REST APIs'],
 }
@@ -182,6 +182,8 @@ function processCommand(input) {
         { text: '      ai-platform-field-guide.vercel.app', type: 'link' },
         { text: '  [2] EvalForge Lite      Multi-cloud model comparison + MCP', type: 'accent' },
         { text: '      evalforge-lite.onrender.com', type: 'link' },
+        { text: '      pypi.org/project/evalforge-lite', type: 'link' },
+        { text: '      mcprush.com/thejaredchapman/evalforge-lite-mcp', type: 'link' },
         { text: '  [3] Tag, You\'re It      Claude Tag course', type: 'accent' },
         { text: '      thejaredchapman.com/tag-youre-it-course.html', type: 'link' },
         { text: '  [4] AI Explorer         Core AI vocabulary', type: 'accent' },
@@ -194,8 +196,12 @@ function processCommand(input) {
         { text: '      break-into-tech.vercel.app', type: 'link' },
         { text: '  [8] DJ Master Academy   DDJ-FLX4 trainer', type: 'accent' },
         { text: '      dj-master-academy.vercel.app', type: 'link' },
-        { text: '  [9] LoanLens            Amortization calculator', type: 'accent' },
-        { text: '      amortization.vercel.app', type: 'link' },
+        { text: '  [9] LoanLens            Angular loan calculator', type: 'accent' },
+        { text: '      loan-lens-angular.vercel.app', type: 'link' },
+        { text: '  [10] Last Mile Agent    AI agent, fictional retailer', type: 'accent' },
+        { text: '      github.com/thejaredchapman/last-mile-agent', type: 'link' },
+        { text: '  [11] AI Almanac         Nonprofit AI project', type: 'accent' },
+        { text: '      nonprofitalmanacai.org', type: 'link' },
         { text: '' },
         { text: '  Open the Projects window for live demos!', type: 'dim' },
       ]
@@ -213,6 +219,9 @@ function processCommand(input) {
         { text: '' },
         { text: '  [2018 - 2021] Guaranteed Rate: Appraisal Desk Team Lead', type: 'accent' },
         { text: '                Escalations, cross-functional delivery, dashboards' },
+        { text: '' },
+        { text: '  [2004 - 2012] FedEx Freight: Service Center Support Specialist', type: 'accent' },
+        { text: '                Customer issues, training, interim supervisor' },
       ]
 
     case 'writing':
@@ -239,7 +248,7 @@ function processCommand(input) {
 
     case 'certs':
       return [
-        { text: '  Anthropic certifications (14):', type: 'info' },
+        { text: '  Claude Academy (15 courses), including:', type: 'info' },
         { text: '' },
         { text: '  - Claude Code in Action', type: 'accent' },
         { text: '  - Claude Code 101', type: 'accent' },
@@ -259,8 +268,13 @@ function processCommand(input) {
         { text: '  Other certifications:', type: 'info' },
         { text: '' },
         { text: '  - Zendesk AI (Zendesk, 2026)', type: 'accent' },
-        { text: '  - Codex Bootcamp (OpenAI Builder Bootcamp, 2026)', type: 'accent' },
+        { text: '  - Codex Bootcamp 101, 201, 301 (OpenAI Builder Bootcamp, 2026)', type: 'accent' },
         { text: '  - Master SAML 2.0 with Okta (Udemy, 2026)', type: 'accent' },
+        { text: '  - Django Essential Training', type: 'accent' },
+        { text: '  - Building Java Microservices with gRPC', type: 'accent' },
+        { text: '  - IAM Fundamentals with Okta', type: 'accent' },
+        { text: '  - Okta Identity Foundations', type: 'accent' },
+        { text: '  - The Nuts and Bolts of OAuth 2.0', type: 'accent' },
       ]
 
     case 'social':
@@ -289,7 +303,7 @@ function processCommand(input) {
         { text: '' },
         { text: '  ── Training + demos for the field ──', type: 'accent' },
         { text: '  • Live Claude Code demos in 5 global regions, 1:1 and group', type: 'info' },
-        { text: '  • Monthly sessions for ~300 engineers in 7 developer communities', type: 'info' },
+        { text: '  • Grew monthly community sessions from ~300 to 400+', type: 'info' },
         { text: '  • Recurring office hours; demos for', type: 'info' },
         { text: '    sellers, scientists, and manufacturing audiences', type: 'info' },
         { text: '' },
@@ -323,7 +337,7 @@ function processCommand(input) {
         { text: '  Unlisted; direct URL only:', type: 'dim' },
         { text: '  thejaredchapman.com/samples/claude-for-work-call-plan.pdf', type: 'link' },
         { text: '' },
-        { text: '  14 Anthropic certifications.', type: 'info' },
+        { text: '  15 Claude Academy courses.', type: 'info' },
         { text: '  Please check my writings: type "writing"', type: 'accent' },
         { text: '  I love helping developers learn and grow.', type: 'joke' },
         { text: '' },
