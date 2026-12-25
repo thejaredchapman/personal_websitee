@@ -1,0 +1,80 @@
+/* White: a plain white screen. Light only (ThemeContext keeps it light). */
+
+html[data-os="white"] {
+  --accent-50: #f7f7f8;
+  --accent-100: #efeff1;
+  --accent-200: #e2e2e5;
+  --accent-300: #c9c9ce;
+  --accent-400: #71717a;
+  --accent-500: #27272a;
+  --accent-600: #18181b;
+  --accent-700: #18181b;
+  --accent-800: #0f0f11;
+  --accent-900: #09090b;
+
+  --bg-primary: #ffffff;
+  --bg-secondary: #fafafa;
+  --bg-tertiary: #f4f4f5;
+  --bg-elevated: #ffffff;
+  --bg-inverse: #18181b;
+  --text-primary: #18181b;
+  --text-secondary: #3f3f46;
+  --text-tertiary: #63636b;
+  --text-inverse: #ffffff;
+  --border-light: #ececee;
+  --border-medium: #dcdce0;
+  --border-accent: var(--accent-300);
+  --shadow-color: rgba(0, 0, 0, 0.07);
+  --shadow-accent: rgba(24, 24, 27, 0.18);
+  --glass-bg: rgba(255, 255, 255, 0.92);
+  --glass-border: #ececee;
+  --win-bg: #ffffff;
+  --win-border: #e2e2e5;
+
+  --os-font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', system-ui, sans-serif;
+  --os-radius: 12px;
+  --os-wallpaper: #ffffff;
+
+  --os-bar-bg: #ffffff;
+  --os-bar-fg: #18181b;
+  --os-bar-border: 1px solid #ececee;
+  --os-dock-bg: #ffffff;
+  --os-dock-border: 1px solid #e2e2e5;
+  --os-dock-shadow: 0 8px 28px rgba(0, 0, 0, 0.08);
+  --os-dock-radius: 16px;
+  --os-dock-fg: rgba(0, 0, 0, 0.45);
+  --os-dock-icon-bg: rgba(128, 128, 128, 0.08);
+  --os-dock-icon-hover: rgba(128, 128, 128, 0.18);
+  --os-dock-icon-active: linear-gradient(135deg, var(--accent-400), var(--accent-600));
+  --os-dock-active-fg: #ffffff;
+
+  --os-start-bg: linear-gradient(135deg, var(--accent-400), var(--accent-600));
+  --os-start-fg: #ffffff;
+  --os-start-radius: 5px;
+  --os-start-h: 16px;
+  --os-start-pad: 0 5px;
+
+  --os-title-bg: #ffffff;
+  --os-title-bg-inactive: #ffffff;
+  --os-title-fg: #18181b;
+  --os-title-border: 1px solid #ececee;
+  --os-title-pad: 10px 16px;
+  --os-title-align: center;
+
+  --os-wb-size: 12px;
+  --os-wb-radius: 50%;
+  --os-wb-gap: 8px;
+  --os-wb-cluster-order: 0;
+  --os-wb-close-order: 1;
+  --os-wb-min-order: 2;
+  --os-wb-max-order: 3;
+  --os-wb-bg: #28c840;
+  --os-wb-close-bg: #ff5f57;
+  --os-wb-min-bg: #febc2e;
+  --os-wb-max-bg: #28c840;
+  --os-wb-fg: transparent;
+  --os-wb-close-fg: transparent;
+  --os-wb-hover-fg: rgba(0, 0, 0, 0.55);
+}
+
+html[data-os="white"] .os-start { font-size: 10px; font-weight: 800; }

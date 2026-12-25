@@ -50,7 +50,7 @@ describe('BootSequence — splash screen', () => {
     expect(screen.queryByText(/Last updated/)).not.toBeInTheDocument()
   })
 
-  it.each(['xp', 'win95', 'macos', 'myspace', 'ubuntu', 'tandy'])('renders the %s skin', (os) => {
+  it.each(['xp', 'win95', 'macos', 'myspace', 'ubuntu', 'tandy', 'white'])('renders the %s skin', (os) => {
     localStorage.setItem('os-theme', os)
     const { container } = renderBoot()
     expect(container.querySelector(`[data-boot-skin="${os}"]`)).not.toBeNull()

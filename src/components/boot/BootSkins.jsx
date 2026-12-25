@@ -184,3 +184,25 @@ export function TandySkin({ lines, progress, showProgress }) {
     </div>
   )
 }
+
+export function WhiteSkin({ lines, progress, showProgress }) {
+  return (
+    <div
+      data-boot-skin="white"
+      className="w-full max-w-[560px] px-8 text-sm"
+      style={{
+        fontFamily: "-apple-system, BlinkMacSystemFont, 'Helvetica Neue', system-ui, sans-serif",
+        '--boot-text': '#3f3f46', '--boot-accent': '#09090b', '--boot-dim': '#71717a',
+        '--boot-ok': '#166534', '--boot-warn': '#854d0e', '--boot-new': '#1d4ed8',
+      }}
+    >
+      <div className="text-center mb-6 text-4xl font-semibold tracking-tight" style={{ color: '#09090b' }}>JaredOS</div>
+      <BootLog lines={lines} />
+      {showProgress && (
+        <div className="mt-6 mx-auto h-[3px] w-48 overflow-hidden" style={{ background: '#e4e4e7' }} aria-hidden="true">
+          <div className="h-full" style={{ width: `${progress}%`, background: '#18181b' }} />
+        </div>
+      )}
+    </div>
+  )
+}
