@@ -10,6 +10,13 @@ import toolEvalContent from './handouts/05-tool-evaluation.md?raw'
 
 export const publications = [
   {
+    id: 'compliance-hooks',
+    title: 'Nobody Remembers Your Yearly Compliance Deck',
+    description: 'Why yearly compliance training fades, and how a short Claude Code hook puts the rule at the moment of the decision. For developers and compliance teams.',
+    tags: ['AI Governance', 'Compliance', 'Claude Code'],
+    htmlSrc: '/compliance-hooks.html',
+  },
+  {
     id: 'what-is-an-ai-agent',
     title: 'What Is an AI Agent, Really?',
     description: 'An interactive guide to what an AI agent is, when you need one, and how to keep it in check, built on three working demos and their recorded runs. Includes a hands-on section for developers.',
