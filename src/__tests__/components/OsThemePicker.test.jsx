@@ -18,12 +18,12 @@ function setup() {
 }
 
 describe('OsThemePicker', () => {
-  it('offers the six OS themes with Windows XP selected by default', () => {
+  it('offers the seven OS themes with White selected by default', () => {
     setup()
-    for (const label of ['Windows XP', 'Windows 95', 'macOS', 'MySpace', 'Ubuntu', 'Tandy 1000']) {
+    for (const label of ['Windows XP', 'Windows 95', 'macOS', 'MySpace', 'Ubuntu', 'Tandy 1000', 'White']) {
       expect(screen.getByRole('button', { name: new RegExp(label) })).toBeInTheDocument()
     }
-    expect(screen.getByRole('button', { name: /Windows XP/ })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: /White/ })).toHaveAttribute('aria-pressed', 'true')
   })
 
   it('switches the OS on click', () => {
@@ -34,6 +34,7 @@ describe('OsThemePicker', () => {
   })
 
   it('switches between light and dark', () => {
+    localStorage.setItem('os-theme', 'xp')
     setup()
     fireEvent.click(screen.getByRole('button', { name: 'dark' }))
     expect(document.documentElement.getAttribute('data-theme')).toBe('dark')

@@ -77,7 +77,7 @@ export function ThemeProvider({ children }) {
   }
 
   return (
-    <ThemeContext.Provider value={{ theme, toggleTheme, os, setOs }}>
+    <ThemeContext.Provider value={{ theme, toggleTheme, lightOnly, os, setOs }}>
       {children}
     </ThemeContext.Provider>
   )
