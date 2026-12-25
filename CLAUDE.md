@@ -34,7 +34,7 @@ Each "page" is a window component in `src/components/apps/` (AboutApp, ProjectsA
 
 ### Blueprint scroll view (preview)
 
-`?view=blueprint` renders `src/scroll/ScrollSite.jsx` instead of the desktop: GSAP ScrollTrigger scenes in `src/scroll/scenes/`. It reads the same data as the window apps from `src/content/` (`projects.js`, `resume.js`, `contact.js`, `about.js`). `about.js` copies sentences from `AboutApp.jsx`, so update both. Tests mock `src/scroll/gsap.js`.
+`?view=blueprint` renders `src/scroll/ScrollSite.jsx` instead of the desktop (opt-in, also offered in Settings; on phones its nav is a hamburger menu): GSAP ScrollTrigger scenes in `src/scroll/scenes/`. It reads the same data as the window apps from `src/content/` (`projects.js`, `resume.js`, `contact.js`, `about.js`). `about.js` copies sentences from `AboutApp.jsx`, so update both. Tests mock `src/scroll/gsap.js`.
 
 ### Dual Component Pattern (Important)
 
