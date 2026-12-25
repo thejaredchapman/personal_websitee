@@ -32,6 +32,10 @@ The site is a **macOS desktop simulator** — not a traditional scrolling websit
 
 Each "page" is a window component in `src/components/apps/` (AboutApp, ProjectsApp, ResumeApp, TerminalApp, ContactApp, SettingsApp, GalleryApp, MusicApp, CodeComedyApp). The `Window` component provides drag/resize/minimize/maximize chrome. `Desktop` renders all windows; `Dock` triggers opening them.
 
+### Blueprint scroll view (preview)
+
+`?view=blueprint` renders `src/scroll/ScrollSite.jsx` instead of the desktop: GSAP ScrollTrigger scenes in `src/scroll/scenes/`. It reads the same data as the window apps from `src/content/` (`projects.js`, `resume.js`, `contact.js`, `about.js`). `about.js` copies sentences from `AboutApp.jsx`, so update both. Tests mock `src/scroll/gsap.js`.
+
 ### Dual Component Pattern (Important)
 
 Content is duplicated between "Section" components (legacy scrolling page) and "App" window components:

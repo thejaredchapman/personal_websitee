@@ -8,17 +8,25 @@ import MobileShell from './components/MobileShell'
 import useIsMobile from './hooks/useIsMobile'
 
 const AsteroidsGame = lazy(() => import('./components/AsteroidsGame'))
+const ScrollSite = lazy(() => import('./scroll/ScrollSite'))
 
 function App() {
   const [booted, setBooted] = useState(false)
   const [showGame, setShowGame] = useState(false)
   const isMobile = useIsMobile()
+  // Opt-in preview of the scrolling site; the desktop stays the default.
+  const blueprint = new URLSearchParams(window.location.search).get('view') === 'blueprint'
 
   return (
     <>
       {!booted && <BootSequence onComplete={() => setBooted(true)} />}
-      {booted && isMobile && <MobileShell onOpenGame={() => setShowGame(true)} />}
-      {booted && !isMobile && (
+      {booted && blueprint && (
+        <Suspense fallback={null}>
+          <ScrollSite onOpenGame={() => setShowGame(true)} />
+        </Suspense>
+      )}
+      {booted && !blueprint && isMobile && <MobileShell onOpenGame={() => setShowGame(true)} />}
+      {booted && !blueprint && !isMobile && (
         <>
           <MenuBar />
           <Desktop />

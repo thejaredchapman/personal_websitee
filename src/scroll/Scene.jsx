@@ -28,9 +28,9 @@ export default function Scene({ id, label, length = 300, pin = true, children })
   }, [pinned, length])
 
   return (
-    <div>
-      {/* The wrapper keeps React's child order stable when GSAP adds its pin spacer. */}
-      <section ref={root} id={id} data-scene={label} aria-label={label} className="bp-scene">
+    // The wrapper holds GSAP's pin spacer, and is the stable target for #anchor links.
+    <div id={id}>
+      <section ref={root} data-scene={label} aria-label={label} className="bp-scene">
         {children(pinned ? progress : 1)}
       </section>
     </div>
