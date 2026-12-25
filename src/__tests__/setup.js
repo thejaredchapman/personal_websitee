@@ -23,3 +23,12 @@ Object.defineProperty(window, 'matchMedia', {
     dispatchEvent: vi.fn(),
   })),
 })
+
+// jsdom has no layout or scrolling, so ScrollTrigger can't run. Mock the single gsap entry point.
+vi.mock('../scroll/gsap', () => ({
+  gsap: {
+    context: (fn) => { fn(); return { revert: vi.fn() } },
+    to: vi.fn(),
+  },
+  ScrollTrigger: { create: vi.fn(() => ({ kill: vi.fn() })) },
+}))
