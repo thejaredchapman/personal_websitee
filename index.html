@@ -7,6 +7,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
     <script>try{document.documentElement.setAttribute("data-os",localStorage.getItem("os-theme")||"white")}catch(e){document.documentElement.setAttribute("data-os","white")}</script>
+    <!-- White is light-only: paint white before the app loads, even in system dark mode. -->
+    <style>html[data-os="white"] { color-scheme: light; background: #ffffff; }</style>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,100..800;1,100..800&display=swap" rel="stylesheet" />
@@ -49,7 +51,8 @@
       (function() {
         const stored = localStorage.getItem('theme-preference');
         const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-        const theme = stored || (prefersDark ? 'dark' : 'light');
+        const lightOnly = document.documentElement.getAttribute('data-os') === 'white';
+        const theme = lightOnly ? 'light' : stored || (prefersDark ? 'dark' : 'light');
         document.documentElement.setAttribute('data-theme', theme);
       })();
     </script>
