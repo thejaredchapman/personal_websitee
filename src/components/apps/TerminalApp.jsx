@@ -209,6 +209,8 @@ function processCommand(input) {
       { text: '' },
       { text: '  Other certifications:', type: 'info' },
       { text: '' },
+      { text: '  - Zendesk AI (Zendesk, 2026)', type: 'accent' },
+      { text: '  - Codex Bootcamp (OpenAI Builder Bootcamp, 2026)', type: 'accent' },
       { text: '  - Master SAML 2.0 with Okta (Udemy, 2026)', type: 'accent' },
     ],
     social: () => [
