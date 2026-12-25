@@ -22,6 +22,7 @@ function AboutApp() {
               <h1 className="text-2xl font-bold" style={{ color: 'var(--text-primary)' }}>Jared Chapman</h1>
             </div>
             <p className="text-sm font-medium mb-2" style={{ color: 'var(--accent-500)' }}>Developer Support &amp; Solutions Engineer</p>
+            <p className="text-sm font-bold mb-2" style={{ color: 'var(--text-primary)' }}>Engineer who teaches. I help people build with AI, safely and confidently.</p>
             <div className="flex items-center gap-3 text-xs flex-wrap max-[768px]:justify-center" style={{ color: 'var(--text-tertiary)' }}>
               <span className="flex items-center gap-1">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-3 h-3"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>
@@ -50,7 +51,7 @@ function AboutApp() {
             <h3 className="text-sm font-bold" style={{ color: 'var(--text-primary)' }}>What I Do</h3>
           </div>
           <p className="text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
-            I fix developers' integration problems, then make sure the next person doesn't hit them. AbbVie hired me to resolve developers' REST API errors; when Claude Code arrived without official support, I became the person teams came to for it. I trace issues end to end, file product tickets for the friction I find, and turn fixes into integration guides, troubleshooting playbooks, demos, and office hours so people can unblock themselves without me in the room. Whether it's a first prompt or a production rollout, I bridge what the tools can technically do and what actually works for the people using them, in any environment, regulated or not.
+            I fix developers' integration problems, then make sure the next person doesn't hit them. AbbVie hired me to resolve developers' REST API errors; when Claude Code arrived without official support, I became the person teams came to for it. I trace issues end to end, file product tickets for the friction I find, and turn fixes into integration guides, troubleshooting playbooks, demos, and office hours so people can unblock themselves without me in the room. Whether it's a first prompt or a production rollout, I bridge what the tools can technically do and what actually works for the people using them, in any environment, regulated or not. My approach is each one, teach one. I start by asking, “What specifically do you need help with?” Then we work on it together.
           </p>
         </div>
 
@@ -62,7 +63,7 @@ function AboutApp() {
             <h3 className="text-sm font-bold" style={{ color: 'var(--text-primary)' }}>The Journey</h3>
           </div>
           <p className="text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
-            I'm a self-taught software engineer. I started during the pandemic, taught myself
+            I'm a self-taught software engineer. I started during the pandemic, after more than ten years of helping customers solve problems, taught myself
             Python, and landed a spot in Google's software engineering apprenticeship program:
             a non-traditional path from mortgage-industry admin work to building latency and
             reliability tooling for Google Search and BigQuery.
@@ -77,16 +78,22 @@ function AboutApp() {
             <h3 className="text-sm font-bold" style={{ color: 'var(--text-primary)' }}>The Vibe</h3>
           </div>
           <p className="text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
-            A decade of improv training at Chicago's Second City and iO Theater shapes how I
-            explain technical ideas to business and technical audiences, and how I coach other
-            people to demo. I have a B.S. in Communication and Media Studies from Georgia State and fourteen Anthropic
-            certifications, and I'm an extreme extrovert who goes deep on everything that catches
+            A decade of improv in Chicago at Second City, iO, and The Annoyance, and classes now at The Groundlings, shape how I explain technical ideas to business and technical audiences, and how I coach other people to demo. I have a B.S. in Communication and Media Studies from Georgia State and 15 Claude Academy courses, and I'm an extreme extrovert who goes deep on everything that catches
             my curiosity. I'm from Atlanta, Chicago holds my heart, and I'm now soaking up
             everything California has to offer with my fianc&eacute;e Avery Wine and our son,
             Dr. Pugsley Bikini. If you're even slightly interested in talking, reach out. It's
             genuinely my favorite thing to do.
           </p>
         </div>
+      </div>
+
+      <div className="mt-3 rounded-xl p-4 border" style={{ background: 'var(--bg-secondary)', borderColor: 'var(--border-light)' }}>
+        <h3 className="text-sm font-bold mb-2" style={{ color: 'var(--text-primary)' }}>Writing &amp; Community</h3>
+        <ul className="text-xs leading-relaxed list-disc pl-4" style={{ color: 'var(--text-secondary)' }}>
+          <li><strong>Claude Community Los Angeles:</strong> Presented a team demo that placed third at the first event (August 2026).</li>
+          <li><strong>Claude Community x Tavily Build Day:</strong> Mentored four teams, about 20 people (December 2026).</li>
+          <li><strong>Writing:</strong> “Nobody Remembers Your Yearly Compliance Deck” on Medium, and friendly, plain-language LinkedIn posts about AI safety.</li>
+        </ul>
       </div>
 
       {/* Quick stats row */}

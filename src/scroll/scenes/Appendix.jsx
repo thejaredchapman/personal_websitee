@@ -5,7 +5,7 @@ import { experience, projects, devImprovements, education, certifications, skill
 
 const rows = (items, title, sub, year) => (
   <ul className="bp-rows">
-    {items.map((x) => <li key={x[title]}><span>{x[title]} <em>{x[sub]}</em></span><span className="bp-label">{x[year]}</span></li>)}
+    {items.map((x) => <li key={x[title]}><span>{x.url ? <a href={x.url} target="_blank" rel="noopener noreferrer">{x[title]}</a> : x[title]} <em>{x[sub]}</em></span><span className="bp-label">{x[year]}</span></li>)}
   </ul>
 )
 
@@ -22,7 +22,7 @@ export default function Appendix() {
 
           <h3 className="bp-group">Experience</h3>
           {experience.map((job) => (
-            <article key={job.company} className="bp-job">
+            <article key={job.role} className="bp-job">
               <h4>{job.role} <span className="bp-label">{job.period}</span></h4>
               <p className="bp-company">{job.company}</p>
               {job.team && <p className="bp-label">{job.team}</p>}

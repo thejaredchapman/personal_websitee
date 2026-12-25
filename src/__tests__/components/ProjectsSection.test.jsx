@@ -47,10 +47,10 @@ describe('ProjectsSection — main projects', () => {
     })
   }
 
-  it('renders 20 "Visit Project" CTAs', () => {
+  it('renders 22 "Visit Project" CTAs', () => {
     render(<ProjectsSection />)
     const ctaLinks = screen.getAllByText('Visit Project')
-    expect(ctaLinks.length).toBe(20)
+    expect(ctaLinks.length).toBe(22)
   })
 
   it('main project links open in a new tab', () => {
@@ -116,7 +116,7 @@ describe('ProjectsSection — Developer Improvements section', () => {
     render(<ProjectsSection />)
     const allLinks = screen.getAllByRole('link')
     const githubLinks = allLinks.filter((a) => a.href.includes('github.com/thejaredchapman'))
-    expect(githubLinks.length).toBe(14)
+    expect(githubLinks.length).toBe(15)
     for (const link of githubLinks) {
       expect(link).toHaveAttribute('target', '_blank')
       expect(link).toHaveAttribute('rel', 'noopener noreferrer')

@@ -100,7 +100,7 @@ describe('ProjectsApp — Developer Improvements section', () => {
     render(<ProjectsApp />)
     const allLinks = screen.getAllByRole('link')
     const githubLinks = allLinks.filter((a) => a.href.includes('github.com/thejaredchapman'))
-    expect(githubLinks.length).toBe(14)
+    expect(githubLinks.length).toBe(15)
     for (const link of githubLinks) {
       expect(link).toHaveAttribute('target', '_blank')
       expect(link).toHaveAttribute('rel', 'noopener noreferrer')

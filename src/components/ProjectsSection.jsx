@@ -346,10 +346,22 @@ function ProjectsSection() {
       )
     },
     {
+      title: 'Last Mile Agent',
+      description: 'An AI agent project built around a fictional retailer.',
+      tags: ['AI', 'Agents'],
+      url: 'https://github.com/thejaredchapman/last-mile-agent',
+    },
+    {
+      title: 'AI Almanac',
+      description: 'A nonprofit AI project.',
+      tags: ['AI', 'Nonprofit'],
+      url: 'https://nonprofitalmanacai.org',
+    },
+    {
       title: 'LoanLens',
       description: 'An amortization and affordability calculator that helps users understand loan financing by breaking down payments into principal and interest components over time.',
-      tags: ['React', 'Finance', 'Calculator'],
-      url: 'https://amortization.vercel.app/',
+      tags: ['Angular', 'TypeScript', 'Finance', 'Calculator'],
+      url: 'https://loan-lens-angular.vercel.app/',
       icon: (
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
           <path d="M12 1v22M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6" strokeLinecap="round" strokeLinejoin="round" />

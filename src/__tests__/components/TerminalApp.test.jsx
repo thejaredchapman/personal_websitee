@@ -101,18 +101,18 @@ describe('TerminalApp — command submission', () => {
     expect(joined).toContain('?read=saml-sso-runbook')
   })
 
-  it('certs command lists the 14 Anthropic certifications, the SAML course, and the Codex Bootcamp', async () => {
+  it('certs command lists the Claude Academy courses, the SAML course, and the Codex Bootcamp', async () => {
     const { container } = render(<TerminalApp />)
     await submitCommand(container, 'certs')
     const joined = getOutput(container).join('\n')
     expect(joined).toContain('Claude with Amazon Bedrock')
-    expect(joined).toContain('Anthropic certifications (14)')
+    expect(joined).toContain('Claude Academy (15 courses)')
     expect(joined).toContain('Introduction to Model Context Protocol')
     expect(joined).toContain('Teaching AI Fluency')
     expect(joined).toContain('Master SAML 2.0 with Okta (Udemy, 2026)')
-    expect(joined).toContain('Codex Bootcamp (OpenAI Builder Bootcamp, 2026)')
+    expect(joined).toContain('Codex Bootcamp 101, 201, 301 (OpenAI Builder Bootcamp, 2026)')
     expect(joined).toContain('Zendesk AI (Zendesk, 2026)')
-    expect(joined.match(/^\s*- /gm).length).toBe(17)
+    expect(joined.match(/^\s*- /gm).length).toBe(22)
   })
 
   it('projects command includes EvalForge Lite and Tag, You\'re It', async () => {
