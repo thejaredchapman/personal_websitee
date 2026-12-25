@@ -44,6 +44,7 @@ function OsThemePicker() {
               key={mode}
               onClick={() => { if (theme !== mode) toggleTheme() }}
               aria-pressed={theme === mode}
+              disabled={mode === 'dark' && OS_THEMES.some((t) => t.id === os && t.lightOnly)}
               className="px-3 py-1 text-xs font-medium capitalize cursor-pointer border-none"
               style={{
                 background: theme === mode ? 'var(--accent-500)' : 'transparent',

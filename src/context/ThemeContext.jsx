@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState } from 'react'
-import { DEFAULT_OS, OS_IDS } from '../themes/themes'
+import { DEFAULT_OS, OS_IDS, OS_THEMES } from '../themes/themes'
 
 const ThemeContext = createContext(undefined)
 
@@ -36,7 +36,9 @@ export function ThemeProvider({ children }) {
   const [override, setOverride] = useState(readStored)
   const [system, setSystem] = useState(() => (typeof window !== 'undefined' ? systemTheme() : 'light'))
   const [os, setOsState] = useState(readStoredOs)
-  const theme = override ?? system
+  // Light-only themes ignore dark mode without touching the visitor's saved choice.
+  const lightOnly = OS_THEMES.some((t) => t.id === os && t.lightOnly)
+  const theme = lightOnly ? 'light' : override ?? system
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme)
@@ -54,6 +56,7 @@ export function ThemeProvider({ children }) {
   }, [])
 
   const toggleTheme = () => {
+    if (lightOnly) return
     const next = theme === 'light' ? 'dark' : 'light'
     setOverride(next)
     try {
@@ -74,7 +77,7 @@ export function ThemeProvider({ children }) {
   }
 
   return (
-    <ThemeContext.Provider value={{ theme, toggleTheme, os, setOs }}>
+    <ThemeContext.Provider value={{ theme, toggleTheme, lightOnly, os, setOs }}>
       {children}
     </ThemeContext.Provider>
   )

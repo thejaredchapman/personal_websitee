@@ -378,7 +378,7 @@ function processCommand(input) {
   ]
 }
 
-function TerminalApp() {
+function TerminalApp({ autoFocus = true }) {
   const [history, setHistory] = useState([
     { text: '  Welcome to JaredOS Terminal', type: 'accent' },
     { text: '  ✻ Everything here was made with Claude. Type "claude" for the story.', type: 'dim' },
@@ -399,7 +399,7 @@ function TerminalApp() {
   }, [])
 
   useEffect(() => { scrollToBottom() }, [history, scrollToBottom])
-  useEffect(() => { inputRef.current?.focus() }, [])
+  useEffect(() => { if (autoFocus) inputRef.current?.focus() }, [autoFocus])
 
   const handleSubmit = (e) => {
     e.preventDefault()

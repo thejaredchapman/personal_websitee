@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo } from 'react'
 import { useTheme } from '../context/ThemeContext'
 import { buildBootLines } from './boot/bootLines'
-import { XpSkin, Win95Skin, MyspaceSkin, UbuntuSkin, MacosSkin, TandySkin } from './boot/BootSkins'
+import { XpSkin, Win95Skin, MyspaceSkin, UbuntuSkin, MacosSkin, TandySkin, WhiteSkin } from './boot/BootSkins'
 
 const BOOT_SKINS = {
   xp: { Skin: XpSkin, background: '#000000' },
@@ -10,6 +10,7 @@ const BOOT_SKINS = {
   ubuntu: { Skin: UbuntuSkin, background: 'linear-gradient(135deg,#5e2750,#2c001e 60%,#14000e)' },
   macos: { Skin: MacosSkin, background: '#000000' },
   tandy: { Skin: TandySkin, background: '#0000aa' },
+  white: { Skin: WhiteSkin, background: '#ffffff' },
 }
 
 function BootSequence({ onComplete }) {

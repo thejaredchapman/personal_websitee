@@ -5,6 +5,8 @@
 @import "./themes/ubuntu.css";
 @import "./themes/macos.css";
 @import "./themes/tandy.css";
+@import "./themes/white.css";
+@import "./scroll/blueprint.css";
 
 /* ============================================
    TAILWIND THEME EXTENSIONS

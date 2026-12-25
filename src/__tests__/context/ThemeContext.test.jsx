@@ -29,6 +29,8 @@ function renderWithProvider(onRender) {
 
 beforeEach(() => {
   localStorage.clear()
+  // Light and dark behavior needs a theme that has both; the default is light-only.
+  localStorage.setItem('os-theme', 'xp')
   document.documentElement.removeAttribute('data-theme')
   document.documentElement.removeAttribute('data-os')
   mockMatchMedia(false)
@@ -181,11 +183,12 @@ describe('ThemeContext — useTheme throws outside provider', () => {
 })
 
 describe('ThemeContext — OS theme', () => {
-  it('defaults to xp and sets data-os', () => {
+  it('defaults to white and sets data-os', () => {
+    localStorage.removeItem('os-theme')
     let ctx
     renderWithProvider((c) => { ctx = c })
-    expect(ctx.os).toBe('xp')
-    expect(document.documentElement.getAttribute('data-os')).toBe('xp')
+    expect(ctx.os).toBe('white')
+    expect(document.documentElement.getAttribute('data-os')).toBe('white')
   })
 
   it('respects a stored os', () => {
@@ -195,11 +198,12 @@ describe('ThemeContext — OS theme', () => {
     expect(ctx.os).toBe('tandy')
   })
 
-  it('falls back to xp for an invalid stored os', () => {
+  it('falls back to white for an invalid stored os', () => {
+    localStorage.removeItem('os-theme')
     localStorage.setItem('os-theme', 'beos')
     let ctx
     renderWithProvider((c) => { ctx = c })
-    expect(ctx.os).toBe('xp')
+    expect(ctx.os).toBe('white')
   })
 
   it('setOs persists and updates data-os', () => {
@@ -212,10 +216,11 @@ describe('ThemeContext — OS theme', () => {
   })
 
   it('ignores unknown os ids', () => {
+    localStorage.removeItem('os-theme')
     let ctx
     renderWithProvider((c) => { ctx = c })
     act(() => ctx.setOs('nope'))
-    expect(ctx.os).toBe('xp')
+    expect(ctx.os).toBe('white')
     expect(localStorage.getItem('os-theme')).toBeNull()
   })
 })
