@@ -61,20 +61,21 @@ html[data-os="white"] {
   --os-title-pad: 10px 16px;
   --os-title-align: center;
 
-  --os-wb-size: 12px;
-  --os-wb-radius: 50%;
+  --os-wb-size: 14px;
+  --os-wb-radius: 0;
   --os-wb-gap: 8px;
   --os-wb-cluster-order: 0;
   --os-wb-close-order: 1;
   --os-wb-min-order: 2;
   --os-wb-max-order: 3;
-  --os-wb-bg: #28c840;
-  --os-wb-close-bg: #ff5f57;
-  --os-wb-min-bg: #febc2e;
-  --os-wb-max-bg: #28c840;
-  --os-wb-fg: transparent;
-  --os-wb-close-fg: transparent;
-  --os-wb-hover-fg: rgba(0, 0, 0, 0.55);
+  --os-wb-bg: #ffffff;
+  --os-wb-close-bg: #ffffff;
+  --os-wb-min-bg: #ffffff;
+  --os-wb-max-bg: #ffffff;
+  --os-wb-fg: #000000;
+  --os-wb-close-fg: #000000;
+  --os-wb-border: 1px solid #000000;
+  --os-wb-hover-fg: #000000;
 }
 
 html[data-os="white"] .os-start { font-size: 10px; font-weight: 800; }
