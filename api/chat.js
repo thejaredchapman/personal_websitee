@@ -122,6 +122,7 @@ MCP servers:
 
 === WRITING (Writing window; direct links use https://thejaredchapman.com/?read=<id>) ===
 - What Is an AI Agent, Really? — An interactive guide to what an AI agent is, when you need one, and how to keep it in check, built on three working demos and their recorded runs. Includes a hands-on section for developers. Link: https://thejaredchapman.com/?read=what-is-an-ai-agent
+- Nobody Remembers Your Yearly Compliance Deck — Why yearly compliance training fades, and how a short Claude Code hook puts the rule at the moment of the decision. For developers and compliance teams. Link: https://thejaredchapman.com/?read=compliance-hooks
 - Fixing Hallucinated Tool Calls — A made-up billing incident, the checks that explain it, and a sandbox where you can break the call yourself. For developers building with tool use. Link: https://thejaredchapman.com/?read=fixing-hallucinated-tool-calls
 - EvalForge Lite: How to Compare AI Models on Your Own Prompts — A plain-English guide to testing AI models on your own prompts: grading, speed and cost, a policy gate, and an MCP server for Claude. Link: https://thejaredchapman.com/?read=evalforge-lite-guide
 - Does AI Know I'm Not White? — A five-minute test you can run yourself, the probability math behind why image AI defaults to whiteness, and the prompts that make it listen. Link: https://thejaredchapman.com/?read=does-ai-know-im-not-white

@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nobody Remembers Your Yearly Compliance Deck</title>
+<meta name="description" content="How to use your annual compliance training in real time, with plain-English hooks in Claude Code.">
+<link rel="canonical" href="https://www.thejaredchapman.com/compliance-hooks.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Nobody Remembers Your Yearly Compliance Deck">
+<meta property="og:description" content="How to use your annual compliance training in real time, with plain-English hooks in Claude Code.">
+<meta property="og:url" content="https://www.thejaredchapman.com/compliance-hooks.html">
+<meta property="og:image" content="https://www.thejaredchapman.com/compliance-hooks-og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="627">
+<meta property="og:image:alt" content="Illustration of a compliance hook in Claude Code">
+<meta property="og:site_name" content="Jared Chapman">
+<meta property="article:author" content="Jared Chapman">
+<meta property="article:published_time" content="2026-12-24">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Nobody Remembers Your Yearly Compliance Deck">
+<meta name="twitter:description" content="How to use your annual compliance training in real time, with plain-English hooks in Claude Code.">
+<meta name="twitter:image" content="https://www.thejaredchapman.com/compliance-hooks-og.jpg">
+<link rel="stylesheet" href="/article-layout.css">
+<script src="/article-theme.js"></script>
+<style>
+h1 { font-size: clamp(32px, 5.5vw, 48px); }
+h2 { border-top: 0; font-size: 30px; }
+h2::before { content: ""; display: block; width: 48px; height: 4px; border-radius: 4px; background: var(--accent); margin-bottom: 14px; }
+.hero { margin: 0 0 32px; }
+.hero img { display: block; width: 100%; height: auto; border-radius: 12px; box-shadow: 0 14px 36px rgb(0 0 0 / .22); }
+.hero figcaption, .file figcaption { font-size: 13px; color: var(--muted); }
+.hero figcaption { text-align: center; margin-top: 10px; }
+.pull { margin: 36px 0; padding: 22px 26px; border-left: 5px solid var(--accent); border-radius: 0 var(--radius) var(--radius) 0; background: var(--accent-soft); font: italic 26px/1.35 var(--font-display); }
+.file { margin: 18px 0; }
+.file figcaption { font-family: var(--font-mono); margin-bottom: 6px; }
+.file pre { margin: 0; }
+.actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 22px 0; }
+.actions a { padding: 11px 22px; border: 1px solid var(--accent); border-radius: 999px; font-weight: 600; text-decoration: none; }
+.actions a.primary { background: var(--accent); color: var(--bg); }
+.callout.compliance { border-left: 4px solid var(--warn); }
+</style>
+</head>
+<body>
+<main>
+<header class="article-header">
+<div class="header-row"><p class="kicker">AI Governance · Claude Code</p><button type="button" class="theme-toggle"></button></div>
+<h1>Nobody Remembers Your Yearly Compliance Deck. So Move the Rule to the Moment It Matters.</h1>
+<p class="dek">How to use your annual compliance training in real time, with plain-English hooks in Claude Code.</p>
+<p class="meta">By Jared Chapman · December 24, 2026</p>
+</header>
+<figure class="hero"><a href="/compliance-hooks-header.jpg" target="_blank" rel="noopener"><img src="/compliance-hooks-header.jpg" width="1600" height="900" alt="Illustration of a compliance hook in Claude Code"></a><figcaption>Illustration of a compliance hook in Claude Code</figcaption></figure>
+<p>Let's be honest: nobody reads the yearly compliance deck, and nobody remembers it.</p>
+<p>You know the drill. Once a year, a 60-slide module lands in your inbox. You click Next, Next, Next, guess your way through five quiz questions (the answer is always "report it to your manager"), and download a certificate calling you a data-handling expert.</p>
+<p>Then it's 4:45 on a Thursday. A report is due. The fastest way to get help from AI is pasting in the whole customer spreadsheet. Nobody is trying to break the rules. They just forgot there is one.</p>
+<p>That isn't a people problem. It's a timing problem.</p>
+<blockquote class="pull">The rule shows up once a year. The decision shows up every day.</blockquote>
+<p>So move the rule to where the decision happens.</p>
+<h2>Spell-Check for Policy</h2>
+<p>That's what a compliance hook does.</p>
+<p>In Claude Code, hooks are small scripts that run automatically at set moments, like right before your prompt reaches the model. A compliance hook reads your policy, checks the request against it, and if something crosses the line, it stops, names the rule, and explains why in plain English.</p>
+<p>Think of it as spell-check for policy. You never memorized the dictionary; the red squiggle just shows up when you need it.</p>
+<h2>How to Build One in 4 Steps</h2>
+<p>You don't need a massive governance platform to get started. Here is the simple version:</p>
+<ol class="decision">
+<li>Translate the deck into one plain-language rules file. "Don't send real customer exports to AI" beats Section 4.2(b)(iii).</li>
+<li>Check every prompt against that file automatically, before it reaches the model.</li>
+<li>Block the violation and name the exact rule it broke.</li>
+<li>Offer the safe path. Need test data? Point people to realistic fake data instead.</li>
+</ol>
+<p>Step 4 is the one that actually matters.</p>
+<blockquote class="pull">A hard "no" without an alternative just teaches people to work around you.</blockquote>
+<p>Here's what that looks like in practice. First, the rules file. Each rule gets a plain-English name, a pattern to catch, and a safer path:</p>
+<figure class="file"><figcaption>.claude/rules.md</figcaption><pre><code>## SSN-01: Don't use real customer Social Security numbers
+pattern: \b\d{3}-\d{2}-\d{4}\b
+safer: Ask for realistic synthetic records instead.
+
+## DATA-02: Don't send real customer exports to AI
+pattern: customer[_ -]?(export|spreadsheet|list)
+safer: Use the synthetic sample in data/sample_customers.csv.</code></pre></figure>
+<p>Then a short Python hook that reads those rules and checks each prompt:</p>
+<figure class="file"><figcaption>.claude/hooks/compliance_check.py</figcaption><pre><code>import json, os, re, sys
+
+prompt = json.load(sys.stdin).get("prompt", "")
+rules_path = os.path.join(os.environ.get("CLAUDE_PROJECT_DIR", "."), ".claude", "rules.md")
+
+# Each rule: "## ID: plain-language rule", then "pattern:" and "safer:" lines
+for block in open(rules_path).read().split("## ")[1:]:
+    title, *lines = block.strip().splitlines()
+    fields = dict(l.split(":", 1) for l in lines if ":" in l)
+    if re.search(fields["pattern"].strip(), prompt, re.IGNORECASE):
+        print(json.dumps({
+            "decision": "block",
+            "reason": f"Blocked by {title}. {fields['safer'].strip()}",
+            "hookSpecificOutput": {
+                "hookEventName": "UserPromptSubmit",
+                "suppressOriginalPrompt": True,
+            },
+        }))
+        sys.exit(0)
+# No rule matched: say nothing and let the prompt through</code></pre></figure>
+<p>Finally, register it in .claude/settings.json so it runs on every prompt:</p>
+<figure class="file"><figcaption>.claude/settings.json</figcaption><pre><code>{
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PROJECT_DIR}/.claude/hooks/compliance_check.py\""
+          }
+        ]
+      }
+    ]
+  }
+}</code></pre></figure>
+<p>That's it. Type a prompt that mentions the customer spreadsheet, and Claude Code stops it before the model sees it, names DATA-02, and points you to the sample file.</p>
+<p class="callout compliance"><strong>One honest caveat:</strong> a blocking hook isn't a vault. The prompt can still show up in local files like your session transcript, so think of the hook as a guardrail for good habits, not a replacement for keeping sensitive data off the machine.</p>
+<p>This example is a compliance gate, but the same pattern works as a gate for other data types or other industries. Swap the rules file and you could watch for health record numbers in healthcare, card numbers in retail, account numbers in banking, or student IDs in education. The hook stays the same; only the rules change.</p>
+<h2>See It in Action</h2>
+<p>I built a public demo of the same idea for a fictional insurer called Larkhaven Mutual. It runs right in your browser: ask for real customer records and it blocks the request, cites the rule, and suggests a safer ask. Ask for synthetic data and you're good to go.</p>
+<p class="actions"><a class="primary" href="https://thejaredchapman.github.io/compliance-gate-demo">Try the demo</a><a href="https://github.com/thejaredchapman/compliance-gate-demo">See the code</a></p>
+<p>Annual training isn't going away. It just shouldn't be the only place your rules live.</p>
+<p>What's the first rule you'd pull out of your yearly deck and put into a hook? Let me know in the comments.</p>
+</main>
+<script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
+<script defer src="/_vercel/insights/script.js"></script>
+</body>
+</html>

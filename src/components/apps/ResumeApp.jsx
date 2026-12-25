@@ -130,6 +130,8 @@ const education = [
 ]
 
 const certifications = [
+  { org: 'Zendesk', name: 'Zendesk AI', year: '2026' },
+  { org: 'OpenAI Builder Bootcamp', name: 'Codex Bootcamp', year: '2026' },
   { org: 'Udemy', name: 'Master SAML 2.0 with Okta', year: '2026' },
   { org: 'Anthropic', name: 'Claude Code in Action', year: '2026' },
   { org: 'Anthropic', name: 'Claude Code 101', year: '2026' },

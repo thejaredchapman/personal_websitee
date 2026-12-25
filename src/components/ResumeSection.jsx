@@ -65,6 +65,8 @@ function ResumeSection() {
   ]
 
   const certifications = [
+    { name: 'Zendesk AI', org: 'Zendesk', year: '2026' },
+    { name: 'Codex Bootcamp', org: 'OpenAI Builder Bootcamp', year: '2026' },
     { name: 'Master SAML 2.0 with Okta', org: 'Udemy', year: '2026' },
     { name: 'Claude Code in Action', org: 'Anthropic', year: '2026' },
     { name: 'Claude Code 101', org: 'Anthropic', year: '2026' },
