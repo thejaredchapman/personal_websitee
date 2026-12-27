@@ -84,42 +84,41 @@ from datetime import datetime, timezone
 
 prompt = json.load(sys.stdin).get("prompt", "")
 claude_dir = os.path.join(os.environ.get("CLAUDE_PROJECT_DIR", "."), ".claude")
-hit, logged = None, prompt
 
 # Each rule: "## ID: plain-language rule", then "pattern:" and "safer:" lines
 for block in open(os.path.join(claude_dir, "rules.md")).read().split("## ")[1:]:
     title, *lines = block.strip().splitlines()
     fields = dict(l.split(":", 1) for l in lines if ":" in l)
-    pattern = fields["pattern"].strip()
-    if re.search(pattern, prompt, re.IGNORECASE):
-        hit = hit or (title, fields["safer"].strip())
-        # Redact matches so the log doesn't become a second copy of the data
-        logged = re.sub(pattern, "[REDACTED]", logged, flags=re.IGNORECASE)
-
-# Log who asked what. A logging failure must never stop the block below.
-try:
-    log_path = os.path.join(claude_dir, "compliance_log.jsonl")
-    with open(log_path, "a", opener=lambda p, f: os.open(p, f, 0o600)) as log:
-        log.write(json.dumps({
-            "time": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-            "user": getpass.getuser(),
-            "blocked_by": hit[0].split(":")[0] if hit else None,
-            "prompt": logged,
-        }) + "\n")
-except (OSError, KeyError) as error:
-    print(f"compliance log failed: {error}", file=sys.stderr)
-
-if hit:
-    print(json.dumps({
-        "decision": "block",
-        "reason": f"Blocked by {hit[0]}. {hit[1]}",
-        "hookSpecificOutput": {
-            "hookEventName": "UserPromptSubmit",
-            "suppressOriginalPrompt": True,
-        },
-    }))
+    if re.search(fields["pattern"].strip(), prompt, re.IGNORECASE):
+        # Log which rule fired and who hit it, never the prompt itself.
+        # A logging failure must never stop the block below.
+        try:
+            log_dir = os.path.join(claude_dir, "logs")
+            os.makedirs(log_dir, exist_ok=True)
+            ignore = os.path.join(log_dir, ".gitignore")
+            if not os.path.exists(ignore):
+                with open(ignore, "w") as f:
+                    f.write("*\n")  # keeps this folder out of git
+            with open(os.path.join(log_dir, "blocked.jsonl"), "a",
+                      opener=lambda p, f: os.open(p, f, 0o600)) as log:
+                log.write(json.dumps({
+                    "time": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                    "user": getpass.getuser(),
+                    "rule": title.split(":")[0],
+                }) + "\n")
+        except (OSError, KeyError) as error:
+            print(f"compliance log failed: {error}", file=sys.stderr)
+        print(json.dumps({
+            "decision": "block",
+            "reason": f"Blocked by {title}. {fields['safer'].strip()}",
+            "hookSpecificOutput": {
+                "hookEventName": "UserPromptSubmit",
+                "suppressOriginalPrompt": True,
+            },
+        }))
+        sys.exit(0)
 # No rule matched: print nothing and let the prompt through</code></pre></figure>
-<p>The hook also keeps a log. Every prompt, blocked or allowed, adds one line to .claude/compliance_log.jsonl with the time, the user's login name, the rule that fired and the prompt itself. Text that matches a rule is replaced with [REDACTED], so the log doesn't become a second copy of the data you were protecting. Anything your rules don't catch is logged as typed, so add that file to .gitignore, limit who can read it, and tell people their prompts are being logged.</p>
+<p>The hook also keeps a log, but only of blocks. Each time a rule fires, it adds one line to .claude/logs/blocked.jsonl with the time, the user's login name and the rule ID. It never saves the prompt itself, because redaction only hides what your rules catch, and the riskiest text is usually the stuff they miss. That's still enough to answer what compliance actually asks: which rules fire most, whether one fires so often it might be too strict, and which teams could use a refresher. The hook also drops a .gitignore into that folder so the log never gets committed. Just tell people that blocked attempts are logged.</p>
 <p>Finally, register it in .claude/settings.json so it runs on every prompt:</p>
 <figure class="file"><figcaption>.claude/settings.json</figcaption><pre><code>{
   "hooks": {
@@ -140,7 +139,7 @@ if hit:
 <p>This example is a compliance gate, but the same pattern works as a gate for other data types or other industries. Swap the rules file and you could watch for health record numbers in healthcare, card numbers in retail, account numbers in banking, or student IDs in education. The hook stays the same; only the rules change.</p>
 <h2>See It in Action</h2>
 <p>I built a public demo of the same idea for a fictional insurer called Larkhaven Mutual. It runs right in your browser: ask for real customer records and it blocks the request, cites the rule, and suggests a safer ask. Ask for synthetic data and you're good to go.</p>
-<p class="actions"><a class="primary" href="https://thejaredchapman.github.io/compliance-gate-demo">Try the demo</a><a href="https://github.com/thejaredchapman/compliance-gate-demo">See the code</a></p>
+<p class="actions"><a class="primary" href="https://thejaredchapman.github.io/compliance-gate-demo">Try the demo</a><a href="https://github.com/thejaredchapman/compliance-gate-demo/tree/main/claude-code-hook">Get the hook files</a><a href="https://github.com/thejaredchapman/compliance-gate-demo">See the demo's code</a></p>
 <p>Annual training isn't going away. It just shouldn't be the only place your rules live.</p>
 <p>What's the first rule you'd pull out of your yearly deck and put into a hook? Let me know in the comments.</p>
 </main>
